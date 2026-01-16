@@ -1,0 +1,434 @@
+<x-app-layout>
+    <div class="py-5" style="padding-top: 30px;">
+        <div class="container">
+            <div class="row g-4">
+
+                <!-- LEFT SIDEBAR -->
+                <div class="col-md-3">
+                    <div class="mb-4 p-4 bg-light rounded-lg shadow-sm">
+                        <p><strong>Today is:</strong></p>
+                        <p class="text-lg">{{ now()->format('l, F d, Y') }}</p>
+                    </div>
+
+                    <div class="mb-4 p-4 bg-light rounded-lg shadow-sm">
+                        <strong>Today's Appointments:</strong><br>
+                        <span id="slotCount">{{ $slotsTaken }}/10 booked</span><br>
+                        Slots left: <span id="slotsLeft">{{ $slotsLeft }}</span>
+                    </div>
+
+                    <div class="mb-4 p-4 bg-light rounded-lg shadow-sm">
+                        <strong>Office Hours</strong>
+                        <p>Monday - Sunday</p>
+                        <p>8:00 am to 5:30 pm</p>
+                        <p>Ground Floor, Dra. Charina's Eye Care</p>
+                        <p>Malasiqui, Pangasinan</p>
+                    </div>
+                </div>
+
+                <!-- MAIN CONTENT -->
+                <div class="col-md-6">
+                    <div class="bg-white rounded-xl p-6 shadow-md">
+                        <div class="text-center text-xl font-semibold text-dark mb-4">
+                            Appointment Calendar
+                        </div>
+                        <div id="calendar" class="border rounded-lg p-3"></div>
+                    </div>
+                </div>
+
+                <!-- RIGHT SIDEBAR -->
+                <div class="col-md-3">
+                    <div class="mb-4 p-3 bg-light rounded-lg shadow-sm">
+    <div class="fw-bold text-center mb-2">Dra. Charina Updates</div>
+
+    @forelse($updates as $update)
+        <div class="border-bottom py-2">
+            <a href="#"
+               class="text-decoration-none"
+               data-bs-toggle="modal"
+               data-bs-target="#updateModal"
+               data-title="{{ $update->title }}"
+               data-content="{{ $update->content }}"
+               data-date="{{ $update->created_at->format('F d, Y') }}">
+                <strong>{{ $update->title }}</strong><br>
+                <small class="text-muted">
+    {{ \Illuminate\Support\Str::limit(strip_tags($update->content), 80) }}
+</small>
+            </a>
+        </div>
+    @empty
+        <p class="text-muted text-center">No updates available.</p>
+    @endforelse
+</div>
+
+                    <div class="mb-4 p-4 bg-light rounded-lg shadow-sm text-center font-semibold">
+                        List of Services
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-center table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($services as $service)
+                                    <tr>
+                                        <td>{{ $service->service_name }}</td>
+                                        <td>₱{{ $service->price }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- APPOINTMENT FORM MODAL -->
+    <div class="modal fade" id="appointmentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('appointments.store') }}">
+                    @csrf
+
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">
+                            Set Appointment for <span id="modalDate"></span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <input type="hidden" name="date" id="selectedDate">
+
+                        <div class="alert alert-info">
+                            Available slots: {{ $slotsLeft }}
+                        </div>
+
+                        <!-- TIME -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Choose Time</label>
+                            <select class="form-select" name="Time" id="timeSelect" required>
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+
+                        <!-- EMAIL -->
+                        <div class="mb-3">
+                            <label>Email Address</label>
+                            <input type="email" class="form-control" value="{{ Auth::user()->email }}" readonly>
+                        </div>
+
+                        <!-- PHONE -->
+                        <div class="mb-3">
+                            <label>Phone Number</label>
+                            <input type="text" class="form-control" name="contact_number" 
+                                   value="{{ Auth::user()->contact_number ?? '' }}" required>
+                        </div>
+
+                        <!-- SERVICES -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Choose Services</label>
+                            @foreach($services as $service)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="services[]" 
+                                           value="{{ $service->service_id }}">
+                                    <label class="form-check-label">
+                                        {{ $service->service_name }} — ₱{{ $service->price }}
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <!-- NOTES -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Notes (Optional)</label>
+                            <textarea class="form-control" name="notes" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button class="btn btn-success">Confirm Appointment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATUS MODAL -->
+    @if(session('appointment_status'))
+    <div class="modal fade" id="appointmentStatusModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-center p-4">
+                <div class="status-circle {{ session('appointment_status.type') === 'failed' ? 'failed' : 'success' }}">
+                    {{ session('appointment_status.type') === 'failed' ? '✗' : '✓' }}
+                </div>
+                <h5 class="fw-bold mt-3 {{ session('appointment_status.type') === 'failed' ? 'text-danger' : 'text-success' }}">
+                    {{ session('appointment_status.title') }}
+                </h5>
+                <p class="text-muted">{{ session('appointment_status.message') }}</p>
+                <div class="d-flex justify-content-center mt-3">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- STYLES -->
+    <style>
+        .status-circle {
+            width: 100px; height: 100px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 50px; margin: 0 auto; color: white;
+        }
+        .status-circle.success { background-color: #28a745; }
+        .status-circle.failed { background-color: #dc3545; }
+
+        /* COMPACT LAYOUT */
+        .py-5 { padding-top: 10px !important; padding-bottom: 10px !important; }
+        .container { font-size: 0.9rem; }
+        .mb-4.p-4, .bg-white.rounded-xl.p-6, .modal-body, .modal-header, .modal-footer { padding: 0.75rem !important; }
+        .text-xl { font-size: 1.1rem; }
+        .text-lg { font-size: 1rem; }
+        table.table-sm td, table.table-sm th { padding: 0.25rem 0.35rem !important; font-size: 0.8rem; }
+        
+        /* CALENDAR OPTIMIZATIONS */
+        #calendar { padding: 0.5rem !important; }
+        .fc .fc-toolbar-title { font-size: 1rem !important; }
+        .fc .fc-button { padding: 0.15rem 0.4rem !important; font-size: 0.75rem !important; }
+        .fc .fc-daygrid-day-number { padding: 4px !important; font-size: 0.75rem !important; }
+        .fc .fc-col-header-cell { font-size: 0.7rem !important; padding: 4px 0 !important; }
+        
+        /* HOLIDAY STYLES */
+        .fc-holiday {
+            border-radius: 4px !important; font-weight: bold !important; 
+            font-size: 9px !important; line-height: 1.1 !important;
+            text-shadow: 0 1px 1px rgba(0,0,0,0.3) !important;
+        }
+        .modal-dialog.modal-lg { max-width: 700px; }
+        .form-control, .form-select { padding: 0.25rem !important; font-size: 0.9rem !important; }
+    </style>
+    <div class="modal fade" id="updateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="updateTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="text-muted mb-2" id="updateDate"></p>
+                <div id="updateContent" style="white-space: pre-line;"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+    <!-- SCRIPTS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    const blockedDates = @json($blockedDates);
+    document.addEventListener('DOMContentLoaded', function () {
+        let appointmentModal = null;
+        let statusModal = null;
+
+        // 🟢 YEAR-INDEPENDENT PHILIPPINE HOLIDAYS PATTERN (Works FOREVER!)
+        const phHolidaysPattern = {
+            '01-01': { title: '🔔 New Year', color: '#dc3545' },
+            '02-25': { title: 'EDSA', color: '#ff6b6b' },
+            '04-09': { title: 'Kagitingan', color: '#dc3545' },
+            '05-01': { title: 'Labor Day', color: '#dc3545' },
+            '06-12': { title: '🇵🇭 Independence', color: '#007bff' },
+            '11-01': { title: 'All Saints', color: '#ffc107' },
+            '11-02': { title: 'All Souls', color: '#ffc107' },
+            '12-24': { title: 'Xmas Eve', color: '#28a745' },
+            '12-25': { title: '🎄 Christmas', color: '#28a745' },
+            '12-30': { title: 'Rizal Day', color: '#dc3545' },
+            '12-31': { title: 'NYE', color: '#6f42c1' }
+        };
+
+        // Status modal
+        @if(session('appointment_status'))
+            statusModal = new bootstrap.Modal(document.getElementById('appointmentStatusModal'));
+            statusModal.show();
+        @endif
+
+        // FullCalendar with DYNAMIC holidays
+        var calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+            initialView: 'dayGridMonth',
+            height: 520,
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            dayMaxEvents: true,
+             
+            // 🔥 Generate holidays for current view
+            datesSet: function(info) {
+    // existing holiday logic
+    const start = info.start;
+    const end = info.end;
+
+    // Mark blocked dates as events
+    const blockedEvents = blockedDates.map(date => ({
+        title: 'Blocked',
+        start: date,
+        allDay: true,
+        display: 'background',
+        backgroundColor: '#dc3545',
+        textColor: 'white'
+    }));
+
+    // Remove old blocked events
+    calendar.getEvents().forEach(event => {
+        if (event.extendedProps.isBlocked) event.remove();
+    });
+
+    // Add new blocked events
+    blockedEvents.forEach(event => {
+        calendar.addEvent({
+            ...event,
+            extendedProps: { isBlocked: true }
+        });
+    });
+
+    // existing holiday logic
+    const holidays = generateHolidays(start, end);
+    calendar.addEventSource(holidays);
+},
+
+            
+            dateClick: function(info) {
+    const dateStr = info.dateStr;
+
+    // Check if blocked
+    if (blockedDates.includes(dateStr)) {
+        alert('⚠️ This date is blocked and unavailable.');
+        return;
+    }
+
+    // existing holiday check
+    const monthDay = dateStr.slice(5);
+    const holiday = phHolidaysPattern[monthDay];
+    if (holiday) {
+        if (confirm(`⚠️ ${holiday.title}\n\nPhilippine holiday. Book anyway?`)) {
+            openBookingModal(info);
+        }
+    } else {
+        openBookingModal(info);
+    }
+}
+
+        // 🧠 DYNAMIC HOLIDAY GENERATOR (Works for ANY year!)
+        function generateHolidays(start, end) {
+            const holidays = [];
+            const currentDate = new Date(start);
+            const endDate = new Date(end);
+            
+            while (currentDate <= endDate) {
+                const year = currentDate.getFullYear();
+                const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+                const day = String(currentDate.getDate()).padStart(2, '0');
+                const monthDay = `${month}-${day}`;
+                
+                if (phHolidaysPattern[monthDay]) {
+                    const holiday = phHolidaysPattern[monthDay];
+                    holidays.push({
+                        title: holiday.title,
+                        start: `${year}-${monthDay}`,
+                        backgroundColor: holiday.color,
+                        textColor: 'white',
+                        classNames: ['fc-holiday'],
+                        extendedProps: { isHoliday: true }
+                    });
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            return holidays;
+        }
+
+        function openBookingModal(info) {
+            document.getElementById('selectedDate').value = info.dateStr;
+            document.getElementById('modalDate').textContent = info.dateStr;
+
+            fetch(`/appointments/booked/${info.dateStr}`)
+                .then(res => res.json())
+                .then(data => {
+                    const timeSelect = document.getElementById('timeSelect');
+                    timeSelect.innerHTML = '<option value="">-- Select Time --</option>';
+
+                    const times = ['8:00 AM','9:00 AM','10:00 AM','11:00 AM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
+
+                    times.forEach(time => {
+                        const option = document.createElement('option');
+                        option.value = time;
+                        option.textContent = data.bookedTimes.includes(time) ? `${time} (Booked)` : time;
+                        option.disabled = data.bookedTimes.includes(time);
+                        timeSelect.appendChild(option);
+                    });
+
+                    showModal();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading slots. Please try again.');
+                });
+        }
+
+        function showModal() {
+            const modalElement = document.getElementById('appointmentModal');
+            if (appointmentModal) appointmentModal.dispose();
+            
+            appointmentModal = new bootstrap.Modal(modalElement, { backdrop: true, keyboard: true });
+            
+            modalElement.addEventListener('hidden.bs.modal', function () {
+                document.body.classList.remove('modal-open');
+                document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+                document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
+            }, { once: true });
+
+            appointmentModal.show();
+        }
+
+        calendar.render();
+
+        window.addEventListener('beforeunload', () => {
+            if (appointmentModal) appointmentModal.dispose();
+            if (statusModal) statusModal.dispose();
+        });
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+    const updateModal = document.getElementById('updateModal');
+
+    updateModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+
+        document.getElementById('updateTitle').textContent =
+            button.getAttribute('data-title');
+
+        document.getElementById('updateContent').textContent =
+            button.getAttribute('data-content');
+
+        document.getElementById('updateDate').textContent =
+            button.getAttribute('data-date');
+    });
+});
+    </script>
+
+    @include('partials.chatbot')
+</x-app-layout>
