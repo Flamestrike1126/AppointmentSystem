@@ -1,0 +1,45 @@
+services:
+  # 1) Laravel web service
+  - type: web
+    name: opticareclinic-web
+    runtime: docker
+    plan: starter
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        value: mysql
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        value: opticareclinic_db
+      - key: DB_USERNAME
+        value: laravel
+      - key: DB_PASSWORD
+        sync: false
+
+  # 2) MySQL private service (internal-only)
+  - type: pserv
+    name: mysql
+    runtime: docker
+    plan: starter
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MYSQL_DATABASE
+        value: opticareclinic_db
+      - key: MYSQL_USER
+        value: laravel
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_ROOT_PASSWORD
+        sync: false

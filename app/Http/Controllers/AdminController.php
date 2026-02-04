@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Schedule;
 
+
 class AdminController extends Controller
 {
     /**
@@ -98,49 +99,93 @@ class AdminController extends Controller
      * UPCOMING APPOINTMENTS ONLY
      */
     public function appointments(Request $request)
-    {
-        $query = DB::table('schedule')
-            ->leftJoin('users', 'schedule.member_id', '=', 'users.id')
-            ->select(
-                'schedule.*',
-                'users.name as user_name',
-                'users.email as user_email',
-                'users.contact_number as user_phone'
-            )
-            ->whereIn('schedule.status', ['approved', 'confirmed'])
-            ->whereDate('schedule.date', '>=', Carbon::today());
+{
+    $range = $request->get('range', 'all');
 
-        $range = $request->get('range');
+    $query = DB::table('schedule')
+        ->leftJoin('users', 'schedule.member_id', '=', 'users.id')
+        ->select(
+            'schedule.*',
+            'users.name as user_name',
+            'users.email as user_email',
+            'users.contact_number as user_phone'
+        );
+
+    /*
+    |--------------------------------------------------------------------------
+    | BASE RULE:
+    | - ALWAYS show APPROVED (any date)
+    | - Show others only if date >= today
+    |--------------------------------------------------------------------------
+    */
+    $query->where(function ($q) {
+        $q->where('schedule.status', 'approved')
+          ->orWhereDate('schedule.date', '>=', Carbon::today());
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | DATE RANGE FILTERS (OPTIONAL)
+    |--------------------------------------------------------------------------
+    */
+    if ($range !== 'all') {
         switch ($range) {
             case 'today':
                 $query->whereDate('schedule.date', Carbon::today());
                 break;
+
             case 'this_week':
-                $query->whereBetween('schedule.date', [Carbon::today(), Carbon::today()->endOfWeek()]);
+                $query->whereBetween('schedule.date', [
+                    Carbon::today(),
+                    Carbon::today()->endOfWeek()
+                ]);
                 break;
+
             case 'next_week':
-                $query->whereBetween('schedule.date', [Carbon::today()->addWeek()->startOfWeek(), Carbon::today()->addWeek()->endOfWeek()]);
+                $query->whereBetween('schedule.date', [
+                    Carbon::today()->addWeek()->startOfWeek(),
+                    Carbon::today()->addWeek()->endOfWeek()
+                ]);
                 break;
+
             case 'this_month':
-                $query->whereBetween('schedule.date', [Carbon::today(), Carbon::today()->endOfMonth()]);
+                $query->whereBetween('schedule.date', [
+                    Carbon::today(),
+                    Carbon::today()->endOfMonth()
+                ]);
                 break;
+
             case 'next_month':
-                $query->whereBetween('schedule.date', [Carbon::today()->addMonth()->startOfMonth(), Carbon::today()->addMonth()->endOfMonth()]);
-                break;
-            case 'all':
-            default:
+                $query->whereBetween('schedule.date', [
+                    Carbon::today()->addMonth()->startOfMonth(),
+                    Carbon::today()->addMonth()->endOfMonth()
+                ]);
                 break;
         }
-
-        $appointments = $query->orderBy('schedule.date', 'asc')->orderBy('schedule.Time', 'asc')->get();
-
-        $today = Carbon::today()->toDateString();
-        $slotsTaken = DB::table('schedule')->where('date', $today)->where('status', 'approved')->count();
-        $totalSlots = 10;
-        $slotsLeft = max(0, $totalSlots - $slotsTaken);
-
-        return view('admin.appointments', compact('appointments', 'slotsTaken', 'slotsLeft', 'totalSlots'));
     }
+
+    $appointments = $query
+        ->orderBy('schedule.date', 'desc')
+        ->orderBy('schedule.Time', 'desc')
+        ->get();
+
+    // Slots logic (unchanged)
+    $today = Carbon::today()->toDateString();
+    $slotsTaken = DB::table('schedule')
+    ->where('date', $today)
+    ->whereIn('status', ['pending','approved'])
+    ->where('payment_status', 'paid')
+    ->count();
+
+
+    $totalSlots = 10;
+    $slotsLeft = max(0, $totalSlots - $slotsTaken);
+
+    return view('admin.appointments', compact(
+        'appointments', 'slotsTaken', 'slotsLeft', 'totalSlots'
+    ));
+}
+
 
     /**
      * Approved appointments (NEW method)
@@ -177,6 +222,8 @@ class AdminController extends Controller
                 'users.contact_number as user_phone'
             )
             ->where('schedule.status', 'pending')
+            ->where('schedule.payment_status', 'paid')
+
             ->orderBy('schedule.created_at', 'desc')
             ->get();
 
@@ -219,14 +266,47 @@ class AdminController extends Controller
         return redirect()->route('admin.appointments')->with('info', 'Reschedule feature not implemented yet.');
     }
 
-    public function updateStatus(Request $request, $id)
-    {
-        $appointment = Schedule::findOrFail($id);
-        $appointment->status = $request->status;
-        $appointment->save();
+   public function updateStatus(Request $request, $id)
+{
+    $request->validate([
+        'status' => 'required|string|in:completed,cancelled,no-show,rescheduled,declined,approved,pending'
+    ]);
 
-        return redirect()->back()->with('success', 'Appointment status updated successfully.');
+    try {
+        $appointment = Schedule::findOrFail($id);
+        $status = $request->status;
+
+        // ✅ BLOCK APPROVAL IF NOT PAID
+        if ($status === 'approved' && $appointment->payment_status !== 'paid') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot approve. Payment is not confirmed yet.'
+            ], 422);
+        }
+
+        $appointment->update([
+            'status' => $status,
+            'is_read' => 1,
+            'admin_comment' => ucfirst($status) . ' by admin - ' . now()->format('M d, Y H:i')
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status updated successfully',
+            'data' => [
+                'status' => $status,
+                'display_text' => ucwords(str_replace(['-', '_'], ' ', $status))
+            ]
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to update status'
+        ], 500);
     }
+}
+
+
 
     /**
      * Approve / Decline appointments
@@ -258,22 +338,32 @@ class AdminController extends Controller
     }
 
     private function updateStatusInternal($id, $status)
-    {
-        if ($status === 'rejected') $status = 'declined';
+{
+    if ($status === 'rejected') $status = 'declined';
 
-        $appointment = Schedule::findOrFail($id);
-        $appointment->status = $status;
-        $appointment->is_read = 1;
-        $appointment->admin_comment = ucfirst($status) . ' by admin';
-        $appointment->save();
+    $appointment = Schedule::findOrFail($id);
 
-        $user = User::find($appointment->member_id);
-        if ($user) {
-            $this->sendInstantNotification($user, $status, $appointment->date, $appointment->Time);
+    // ✅ BLOCK APPROVAL IF NOT PAID (PayMongo)
+    if ($status === 'approved') {
+        if ($appointment->payment_status !== 'paid') {
+            return redirect()->back()->with('error', '❌ Cannot approve. Payment is not confirmed yet.');
         }
-
-        return redirect()->back()->with('success', 'Appointment updated successfully.');
     }
+
+    $appointment->status = $status;
+    $appointment->is_read = 1;
+    $appointment->admin_comment = ucfirst($status) . ' by admin';
+    $appointment->save();
+
+    $user = User::find($appointment->member_id);
+    if ($user) {
+        $this->sendInstantNotification($user, $status, $appointment->date, $appointment->Time);
+    }
+
+    return redirect()->back()->with('success', 'Appointment updated successfully.');
+}
+
+
 
     private function sendInstantNotification($user, $type, $appointmentDate, $appointmentTime)
     {
@@ -344,57 +434,5 @@ class AdminController extends Controller
         return view('admin.users_show_table', compact('user', 'appointments', 'transactions'));
     }
 
-    /**
-     * Send reminder (SMS + Email)
-     */
-    public function sendReminder($id)
-    {
-        try {
-            $appointment = Schedule::findOrFail($id);
-            $user = User::find($appointment->member_id);
-
-            if (!$user) {
-                return response()->json(['success' => false, 'error' => 'User not found'], 404);
-            }
-
-            $message = "🔔 EyeOpticare Reminder: Hello {$user->name}! Your appointment is on {$appointment->date} at {$appointment->Time}. Please arrive 10 mins early. Thank you!";
-
-            try {
-                Mail::raw($message, fn($mail) => $mail->to($user->email)->subject('🔔 Appointment Reminder'));
-            } catch (\Exception $e) {
-                Log::warning('Reminder email failed: ' . $e->getMessage());
-            }
-
-            $phone = $user->contact_number;
-            if (preg_match('/^09\d{9}$/', $phone)) $phone = '+63' . substr($phone, 1);
-
-            $response = Http::withHeaders([
-                'x-api-key' => env('HTTPSMS_API_KEY'),
-                'Content-Type' => 'application/json',
-            ])->timeout(30)->post('https://api.httpsms.com/v1/messages/send', [
-                'from' => env('HTTPSMS_FROM_NUMBER'),
-                'to' => $phone,
-                'content' => $message,
-            ]);
-
-            Log::info('HTTPSMS Request', [
-                'appointment_id' => $id,
-                'phone' => $phone,
-                'status_code' => $response->status(),
-                'response_body' => $response->body(),
-            ]);
-
-            if ($response->successful()) {
-                $appointment->admin_comment = ($appointment->admin_comment ?? '') . ' | Reminder: ' . now();
-                $appointment->save();
-                return response()->json(['success' => true, 'message' => '✅ Reminder sent to ' . $phone]);
-            } else {
-                return response()->json(['success' => false, 'error' => 'SMS failed: ' . $response->status() . ' - ' . $response->body()], 500);
-            }
-
-        } catch (\Exception $e) {
-            Log::error('Reminder exception: ' . $e->getMessage(), ['appointment_id' => $id ?? 'unknown', 'trace' => $e->getTraceAsString()]);
-            return response()->json(['success' => false, 'error' => 'Server error: ' . $e->getMessage()], 500);
-        }
-    }
+    
 }

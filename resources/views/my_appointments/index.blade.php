@@ -40,21 +40,35 @@
                                                 @if($appointment->status === 'approved') bg-success
                                                 @elseif($appointment->status === 'pending') bg-warning text-dark
                                                 @elseif($appointment->status === 'cancelled') bg-secondary
+                                                @elseif($appointment->status === 'reschedule_requested') bg-info text-dark
                                                 @else bg-danger
                                                 @endif">
-                                                {{ ucfirst($appointment->status) }}
+                                                {{ ucfirst(str_replace('_', ' ', $appointment->status)) }}
                                             </span>
                                         </td>
                                         <td>
                                             @if(in_array($appointment->status, ['pending', 'approved']))
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-outline-danger btn-sm"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#cancelModal"
-                                                    data-id="{{ $appointment->id }}">
-                                                    Cancel
-                                                </button>
+                                                <div class="d-flex gap-2 justify-content-center">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-outline-primary btn-sm"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#reschedModal"
+                                                        data-id="{{ $appointment->id }}"
+                                                        data-date="{{ $appointment->date }}"
+                                                        data-time="{{ $appointment->Time }}">
+                                                        Reschedule
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#cancelModal"
+                                                        data-id="{{ $appointment->id }}">
+                                                        Cancel
+                                                    </button>
+                                                </div>
                                             @else
                                                 <span class="text-muted">N/A</span>
                                             @endif
@@ -154,9 +168,70 @@
         </div>
     </div>
 
-    <!-- ================= SCRIPT ================= -->
+    <!-- ================= RESCHEDULE MODAL ================= -->
+    <div class="modal fade" id="reschedModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content p-4">
+
+                <h5 class="fw-bold text-center mb-3">Request Reschedule</h5>
+
+                <div class="alert alert-info small">
+                    Current schedule:
+                    <span class="fw-semibold" id="currentScheduleText"></span>
+                </div>
+
+                <form method="POST" id="reschedForm" action="">
+                    @csrf
+                    @method('PATCH')
+
+                    <input type="hidden" name="appointment_id" id="reschedAppointmentId">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Date</label>
+                        <input type="date" name="reschedule_date" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">New Time</label>
+                        <input type="time" name="reschedule_time" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Reason</label>
+                        <select class="form-select" name="reason" required>
+                            <option value="">-- Select Reason --</option>
+                            <option value="Change of availability">Change of availability</option>
+                            <option value="Work / School conflict">Work / School conflict</option>
+                            <option value="Transportation difficulty">Transportation difficulty</option>
+                            <option value="Health / emergency">Health / emergency</option>
+                            <option value="Other">Other (please specify below)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Additional Notes (Optional)</label>
+                        <textarea class="form-control" name="notes" rows="3"
+                                  placeholder="Add details if needed..."></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                            Close
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            Submit Reschedule Request
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= SCRIPT (Cancel + Reschedule) ================= -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            // ---------- CANCEL ----------
             let selectedAppointmentId = null;
 
             const cancelModal = document.getElementById('cancelModal');
@@ -171,11 +246,33 @@
             confirmCancelBtn.addEventListener('click', function () {
                 bootstrap.Modal.getInstance(cancelModal).hide();
 
-                // ✅ FIXED ROUTE (underscore, not hyphen)
+                // ✅ your cancel route
                 reasonForm.action = `/my_appointments/${selectedAppointmentId}/cancel`;
 
                 new bootstrap.Modal(reasonModal).show();
             });
+
+            // ---------- RESCHEDULE ----------
+            const reschedModal = document.getElementById('reschedModal');
+            const reschedForm = document.getElementById('reschedForm');
+            const reschedAppointmentId = document.getElementById('reschedAppointmentId');
+            const currentScheduleText = document.getElementById('currentScheduleText');
+
+
+           reschedModal.addEventListener('show.bs.modal', function (event) {
+    const btn = event.relatedTarget;
+
+    const id = btn.getAttribute('data-id');
+    reschedAppointmentId.value = id;
+
+    // ✅ This now matches your route
+    reschedForm.action = `/my_appointments/${id}/reschedule`;
+
+    const curDate = btn.getAttribute('data-date');
+    const curTime = btn.getAttribute('data-time');
+    currentScheduleText.textContent = `${curDate} @ ${curTime}`;
+});
+
         });
     </script>
 

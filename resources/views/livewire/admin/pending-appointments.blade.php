@@ -1,153 +1,198 @@
-<div class="relative">
-    {{-- Notification Popup --}}
+<div class="relative space-y-4" wire:poll.5s="loadAppointments">
+
+    {{-- Notification (keep yours) --}}
     @if($notification)
-    <div 
-        x-data 
-        x-init="
-            $nextTick(() => {
-                setTimeout(() => notificationVisible = false, 4000);
-            })"
-        x-show="notificationVisible = true" 
-        x-transition:enter="transition ease-out duration-300"
-        x-transition:enter-start="opacity-0 transform translate-x-full"
-        x-transition:enter-end="opacity-100 transform translate-x-0"
-        x-transition:leave="transition ease-in duration-200"
-        x-transition:leave-start="opacity-100 transform translate-x-0"
-        x-transition:leave-end="opacity-0 transform translate-x-full"
-        class="fixed top-20 right-4 z-[100] max-w-sm w-full mx-2"
-    >
-        <div class="bg-white border-2 shadow-2xl rounded-xl p-5 ring-4 ring-opacity-20 @if($notificationType === 'success') ring-green-500 @else ring-red-500 @endif">
-            <div class="flex items-start">
-                <div class="flex-shrink-0 pt-0.5">
+        <div
+            x-data="{ show: true }"
+            x-show="show"
+            x-transition.opacity.duration.200ms
+            x-init="setTimeout(() => { show = false; $wire.clearNotification() }, 3000)"
+            class="fixed top-20 right-4 z-50 w-[320px] rounded-2xl border bg-white shadow-2xl"
+        >
+            <div class="flex items-start gap-3 p-4">
+                <div class="mt-0.5">
                     @if($notificationType === 'success')
-                        <svg class="h-7 w-7 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
+                        <div class="h-9 w-9 rounded-xl bg-green-50 text-green-700 flex items-center justify-center font-bold">✓</div>
                     @else
-                        <svg class="h-7 w-7 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                        </svg>
+                        <div class="h-9 w-9 rounded-xl bg-red-50 text-red-700 flex items-center justify-center font-bold">!</div>
                     @endif
                 </div>
-                <div class="ml-4 flex-1">
-                    <p class="text-sm font-semibold text-gray-900 leading-relaxed">{{ $notification }}</p>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold {{ $notificationType === 'success' ? 'text-green-700' : 'text-red-700' }}">
+                        {{ $notification }}
+                    </p>
+                    <p class="text-xs text-slate-500 mt-0.5">This message will disappear automatically.</p>
                 </div>
-                <button 
-                    @click="notificationVisible = false; $wire.clearNotification()" 
-                    class="ml-2 flex-shrink-0 -mr-1 p-1 hover:bg-gray-100 rounded-full transition-colors"
-                    title="Close"
-                >
-                    <svg class="h-4 w-4 text-gray-400 hover:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                </button>
             </div>
         </div>
-    </div>
     @endif
 
-    <div class="overflow-x-auto">
-        <table class="w-full">
-            <thead>
-    <tr class="bg-gradient-to-r from-slate-100 to-slate-200">
-        <th>Client</th>
-        <th>Email</th>
-        <th>Phone</th>
-        <th>Services</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Booked</th>
-        <th>Status</th>
-        <th>Reference Code</th> <!-- Changed here -->
-        <th>Payment Proof</th>
-        <th>Actions</th>
-    </tr>
-</thead>
-<tbody class="divide-y divide-slate-200">
-    @forelse ($appointments as $app)
-    <tr class="hover:bg-slate-50">
-        <td>{{ $app->client_name ?? $app->user_name }}</td>
-        <td>{{ Str::limit($app->email ?? $app->user_email, 20) }}</td>
-        <td>{{ Str::limit($app->phone_number ?? $app->user_phone, 14) }}</td>
-        <td>
-            @php $services = json_decode($app->services, true) ?? []; @endphp
-            @forelse($services as $service)
-                <span class="inline-block bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs mr-1">{{ Str::limit($service, 12) }}</span>
-            @empty
-                <span class="text-xs text-slate-400">No services</span>
-            @endforelse
-        </td>
-        <td>{{ \Carbon\Carbon::parse($app->date)->format('M d') }}</td>
-        <td>{{ \Carbon\Carbon::parse($app->Time)->format('h:i A') }}</td>
-        <td>#{{ $loop->iteration }}</td>
-        <td>{{ ucfirst($app->status) }}</td>
-        <td>
-            @if($app->reference_code)
-                <span class="text-blue-600 font-medium">{{ $app->reference_code }}</span>
-            @else
-                <span class="text-gray-400">N/A</span>
-            @endif
-        </td>
-        <td>
-            @if($app->payment_proof)
-                <a href="{{ asset('storage/' . $app->payment_proof) }}" target="_blank" class="text-blue-600 underline text-sm">View</a>
-            @else
-                <span class="text-gray-400 text-sm">N/A</span>
-            @endif
-        </td>
-        <td class="flex gap-2">
-            <button wire:click="approve({{ $app->id }})" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg font-medium transition-all shadow-sm">✅ Approve</button>
-            <button wire:click="openDecline({{ $app->id }})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg font-medium transition-all shadow-sm">❌ Decline</button>
-        </td>
-    </tr>
-    @empty
-    <tr>
-        <td colspan="11" class="text-center py-10">No pending appointments.</td>
-    </tr>
-    @endforelse
-</tbody>
+    {{-- ✅ ONE CLEAN CARD --}}
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
 
-        </table>
+        {{-- ✅ Top Bar (chips live here) --}}
+        <div class="p-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between border-b border-slate-200">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Pending Appointments</h2>
+                <p class="text-sm text-slate-500">Confirm payment or review reschedule requests.</p>
+            </div>
 
-        <!-- Decline Modal -->
-        @if($declineId)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div class="bg-white p-8 rounded-2xl w-full max-w-md mx-4 shadow-2xl border border-slate-200">
-                <h3 class="font-bold text-xl mb-6 text-slate-900">Decline Appointment</h3>
-                <textarea 
-                    wire:model.live="admin_comment" 
-                    placeholder="Enter reason for declining this appointment..."
-                    class="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical min-h-[100px] transition-all"
-                    rows="4"
-                ></textarea>
-                @error('admin_comment') 
-                    <span class="text-red-500 text-sm mt-1 block font-medium">{{ $message }}</span> 
-                @enderror
-                <div class="mt-6 flex justify-end gap-3">
-                    <button 
-                        wire:click="$set('declineId', null)" 
-                        class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition-all shadow-sm"
-                    >
-                        Cancel
-                    </button>
-                    <button 
-                        wire:click="decline" 
-                        class="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-xl transition-all shadow-sm flex items-center gap-2"
-                        wire:loading.attr="disabled"
-                        wire:target="decline"
-                    >
-                        <svg wire:loading.remove wire:target="decline" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        <span wire:loading.remove wire:target="decline">Decline Appointment</span>
-                        <span wire:loading wire:target="decline">Declining...</span>
-                    </button>
-                </div>
+            {{-- Chips --}}
+            <div class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    wire:click="setFilter('payment')"
+                    wire:dblclick="setFilter('all')"
+                    class="inline-flex items-center gap-2 px-3 py-2 rounded-full border text-sm font-semibold transition
+                    {{ $filter === 'payment'
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}"
+                    title="Click = Payment only • Double-click = All"
+                >
+                    <span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>
+                    Payment
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setFilter('reschedule')"
+                    wire:dblclick="setFilter('all')"
+                    class="inline-flex items-center gap-2 px-3 py-2 rounded-full border text-sm font-semibold transition
+                    {{ $filter === 'reschedule'
+                        ? 'bg-purple-600 text-white border-purple-600'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}"
+                    title="Click = Reschedule only • Double-click = All"
+                >
+                    <span class="h-2.5 w-2.5 rounded-full bg-purple-500"></span>
+                    Reschedule
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setFilter('all')"
+                    class="inline-flex items-center px-3 py-2 rounded-full border text-sm font-semibold transition
+                    {{ $filter === 'all'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50' }}"
+                >
+                    All
+                </button>
+
+                <span class="ml-1 inline-flex items-center px-3 py-2 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-sm font-semibold">
+                    Total: {{ count($appointments) }}
+                </span>
             </div>
         </div>
-        @endif
+
+        {{-- ✅ Table --}}
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="bg-slate-50 text-slate-600">
+                    <tr class="text-left">
+                        <th class="px-5 py-3 font-semibold">Client</th>
+                        <th class="px-5 py-3 font-semibold">Contact</th>
+                        <th class="px-5 py-3 font-semibold">Schedule</th>
+                        <th class="px-5 py-3 font-semibold">Type</th>
+                        <th class="px-5 py-3 font-semibold">Payment</th>
+                        <th class="px-5 py-3 font-semibold text-right">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($appointments as $app)
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-5 py-4">
+                                <div class="font-semibold text-slate-900">
+                                    {{ $app->client_name ?? $app->user_name }}
+                                </div>
+                                <div class="text-xs text-slate-500">ID: #{{ $app->id }}</div>
+                            </td>
+
+                            <td class="px-5 py-4">
+                                <div class="text-slate-700 break-all">{{ $app->email ?? $app->user_email }}</div>
+                                <div class="text-xs text-slate-500">{{ $app->phone_number ?? $app->user_phone }}</div>
+                            </td>
+
+                            <td class="px-5 py-4">
+                                <div class="text-slate-900 font-semibold">
+                                    {{ \Carbon\Carbon::parse($app->date)->format('M d, Y') }}
+                                </div>
+                                <div class="text-xs text-slate-500">
+                                    {{ \Carbon\Carbon::parse($app->Time)->format('h:i A') }}
+                                </div>
+                            </td>
+
+                            <td class="px-5 py-4">
+                                @if($app->status === 'pending')
+                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 font-semibold text-xs">
+                                        <span class="h-2 w-2 rounded-full bg-blue-500"></span> Payment Review
+                                    </span>
+                                @elseif($app->status === 'reschedule_requested')
+                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-100 font-semibold text-xs">
+                                        <span class="h-2 w-2 rounded-full bg-purple-500"></span> Reschedule Request
+                                    </span>
+                                @else
+                                    <span class="text-xs text-slate-400">—</span>
+                                @endif
+                            </td>
+
+                            <td class="px-5 py-4">
+                                @if($app->payment_proof)
+                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 font-semibold text-xs">
+                                        ✓ Proof uploaded
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200 font-semibold text-xs">
+                                        — No proof
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td class="px-5 py-4 text-right whitespace-nowrap">
+                                @if($app->status === 'pending')
+                                    @if($app->payment_proof)
+                                        <button
+                                            wire:click="openVerifyPayment({{ $app->id }})"
+                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+                                        >
+                                            💳 <span>Confirm</span>
+                                        </button>
+                                    @else
+                                        <button disabled class="inline-flex items-center px-4 py-2 rounded-xl bg-slate-200 text-slate-500 font-semibold cursor-not-allowed">
+                                            Waiting
+                                        </button>
+                                    @endif
+
+                                @elseif($app->status === 'reschedule_requested')
+                                    <button
+                                        wire:click="openReschedule({{ $app->id }})"
+                                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-300"
+                                    >
+                                        🗓 <span>Review</span>
+                                    </button>
+                                @else
+                                    <span class="text-slate-400 text-sm">N/A</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-10">
+                                <div class="mx-auto max-w-md">
+                                    <div class="h-12 w-12 rounded-2xl bg-slate-100 mx-auto flex items-center justify-center text-slate-500 font-bold">—</div>
+                                    <p class="mt-3 font-semibold text-slate-700">No pending actions</p>
+                                    <p class="text-sm text-slate-500">When users book or request a reschedule, they will appear here.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
     </div>
+
+    {{-- keep your modals below unchanged --}}
 </div>
 
-{{-- Alpine.js - Add this if not already in your layout --}}
-@once
 <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
-@endonce

@@ -30,15 +30,57 @@
 .icon-btn-outline { background: transparent !important; border: 2px solid #3b82f6 !important; color: #3b82f6 !important; }
 .icon-btn-outline:hover { background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important; color: white !important; }
 
-.table-container { background: linear-gradient(145deg, #ffffff, #f8fafc); border: 1px solid #e2e8f0; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); }
+.table-container { 
+    background: linear-gradient(145deg, #ffffff, #f8fafc); 
+    border: 1px solid #e2e8f0; 
+    border-radius: 20px; 
+    overflow: visible !important;
+    position: relative;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); 
+}
 .table-container table { width: 100% !important; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .table-container th, .table-container td { padding: 16px 12px !important; font-size: 14px; text-align: center !important; vertical-align: middle !important; border-bottom: 1px solid #f1f5f9; color: #1e293b !important; }
 .table-container th { background: linear-gradient(135deg, #f8fafc, #e2e8f0); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #475569 !important; position: sticky; top: 0; z-index: 10; }
 .table-container tbody tr { transition: all 0.3s ease; border-radius: 12px; margin: 2px 0; }
 .table-container tbody tr:hover { background: linear-gradient(135deg, #eff6ff, #dbeafe) !important; transform: translateY(-2px); box-shadow: 0 10px 25px rgba(59,130,246,0.15); }
 
-.dropdown-menu { display: none; }
-.dropdown-menu.show { display: block; }
+/* OPTIMIZED DROPDOWN - NO LAG */
+.dropdown-wrapper { position: relative; z-index: 100; display: inline-block; }
+.dropdown-menu { 
+    position: absolute; 
+    top: 100%; 
+    right: 0; 
+    z-index: 10000 !important; 
+    display: none; 
+    min-width: 180px;
+    margin-top: 8px;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
+    padding: 4px 0;
+    transform: translateY(-2px);
+    opacity: 0;
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+.dropdown-menu.show { 
+    display: block !important; 
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+}
+.dropdown-item {
+    display: block;
+    padding: 12px 16px;
+    color: #374151;
+    text-decoration: none;
+    font-size: 14px;
+    transition: background-color 0.1s ease;
+    white-space: nowrap;
+}
+.dropdown-item:hover { background: #f3f4f6; }
 </style>
 
 <div class="p-8 lg:p-12 max-w-7xl mx-auto">
@@ -99,7 +141,8 @@
                     <td>{{ \Carbon\Carbon::parse($app->date)->format('M j') }}</td>
                     <td>{{ \Carbon\Carbon::parse($app->Time)->format('g:i A') }}</td>
                     <td>
-                        <span class="status-pill
+                        {{-- ✅ ADDED ID FOR AJAX UPDATE --}}
+                        <span id="status-pill-{{ $app->id }}" class="status-pill
                             @if($app->status == 'completed' || $app->status == 'done') status-completed
                             @elseif(str_contains($app->status, 'no-show') || $app->status == 'did not attend') status-no-show
                             @elseif($app->status == 'cancelled') status-cancelled
@@ -118,16 +161,16 @@
                                 <i class="fas fa-cash-register"></i>
                             </button>
 
-                            {{-- Secondary Dropdown --}}
-                            <div class="relative inline-block text-left">
-                                <button type="button" class="icon-btn icon-btn-outline" onclick="toggleDropdown({{ $app->id }})">
+                            {{-- OPTIMIZED Dropdown --}}
+                            <div class="dropdown-wrapper">
+                                <button type="button" class="icon-btn icon-btn-outline" id="dropdown-btn-{{ $app->id }}">
                                     <i class="fas fa-ellipsis-v"></i>
                                 </button>
-                                <div id="dropdownMenu{{ $app->id }}" class="dropdown-menu absolute right-0 mt-2 w-44 bg-white border border-slate-200 rounded-2xl shadow-lg z-50">
-                                    <a href="#" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-100 rounded-lg" onclick="sendReminder({{ $app->id }})">
+                                <div id="dropdownMenu{{ $app->id }}" class="dropdown-menu">
+                                    <a href="#" class="dropdown-item" onclick="handleAction('reminder', {{ $app->id }}); return false;">
                                         <i class="fas fa-bell mr-2"></i> Send Reminder
                                     </a>
-                                    <a href="#" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-100 rounded-lg" onclick="openStatusModal({{ $app->id }})">
+                                    <a href="#" class="dropdown-item" onclick="updateStatus({{ $app->id }}); return false;">
                                         <i class="fas fa-edit mr-2"></i> Update Status
                                     </a>
                                 </div>
@@ -144,6 +187,156 @@
 </div>
 
 <script>
+// PERFORMANCE-OPTIMIZED DROPDOWN - NO LAG
+let openDropdownId = null;
+
+// 👇 NEW AJAX STATUS UPDATE FUNCTIONS
+function updateStatus(id) {
+    closeAllDropdowns();
+    
+    const statusOptions = [
+        { value: 'completed', label: 'Completed', color: 'status-completed' },
+        { value: 'cancelled', label: 'Cancelled', color: 'status-cancelled' },
+        { value: 'no-show', label: 'No Show', color: 'did not attend' },
+        { value: 'rescheduled', label: 'Rescheduled', color: 'status-rescheduled' },
+        { value: 'declined', label: 'Declined', color: 'status-decli    ned' }
+    ];
+    
+    let statusHtml = `
+        <div class="status-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; display: flex; align-items: center; justify-content: center;">
+            <div style="background: white; padding: 24px; border-radius: 12px; min-width: 320px; max-width: 400px; box-shadow: 0 20px 25px rgba(0,0,0,0.3); font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
+                <h3 style="margin: 0 0 20px 0; color: #1e293b; font-size: 18px; font-weight: 600;">
+                    <i class="fas fa-edit mr-2"></i>Update Status
+                </h3>
+                <div style="display: flex; flex-direction: column; gap: 12px; max-height: 300px; overflow-y: auto;">`;
+    
+    statusOptions.forEach(option => {
+        statusHtml += `
+            <button onclick="confirmStatusUpdate(${id}, '${option.value}', '${option.color}')" 
+                    style="padding: 16px; border: 2px solid #e5e7eb; border-radius: 10px; background: white; cursor: pointer; transition: all 0.2s ease; font-weight: 500; text-align: left; width: 100%; display: flex; align-items: center;"
+                    onmouseover="this.style.background='#f8fafc'; this.style.borderColor='#3b82f6'; this.style.transform='translateX(4px);'"
+                    onmouseout="this.style.background='white'; this.style.borderColor='#e5e7eb'; this.style.transform='none';">
+                <span class="status-pill ${option.color}" style="margin-right: 12px; flex-shrink: 0;">${option.label}</span>
+            </button>`;
+    });
+    
+    statusHtml += `
+                </div>
+                <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: right;">
+                    <button onclick="closeStatusModal()" style="padding: 10px 20px; background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; border-radius: 8px; cursor: pointer; font-weight: 500; margin-right: 8px;">Cancel</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', statusHtml);
+}
+
+function confirmStatusUpdate(id, status, colorClass) {
+    fetch(`/admin/appointments/${id}/status`, {
+        method: 'POST',  // 👈 Changed from PUT to POST
+        headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ status: status })
+    })
+
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update status pill IMMEDIATELY
+            const statusPill = document.getElementById(`status-pill-${id}`);
+            statusPill.className = `status-pill ${colorClass}`;
+            statusPill.textContent = status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ');
+            
+            showToast('✅ Status updated successfully!', 'success');
+        } else {
+            showToast('❌ ' + (data.message || 'Update failed'), 'error');
+        }
+        closeStatusModal();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('❌ Network error. Please try again.', 'error');
+        closeStatusModal();
+    });
+}
+
+function closeStatusModal() {
+    const modal = document.querySelector('.status-modal');
+    if (modal) modal.remove();
+}
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.style.cssText = `
+        position: fixed; top: 20px; right: 20px; padding: 16px 24px; 
+        background: ${type === 'success' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #dc2626)'}; 
+        color: white; border-radius: 12px; box-shadow: 0 20px 25px rgba(0,0,0,0.2);
+        z-index: 10001; font-weight: 500; max-width: 350px; font-size: 14px;
+        transform: translateX(400px); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    `;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    requestAnimationFrame(() => toast.style.transform = 'translateX(0)');
+    
+    setTimeout(() => {
+        toast.style.transform = 'translateX(400px)';
+        setTimeout(() => toast.remove(), 300);
+    }, 3500);
+}
+
+// 👇 EXISTING FUNCTIONS
+function closeAllDropdowns() {
+    document.querySelectorAll('.dropdown-menu.show').forEach(menu => {
+        menu.classList.remove('show');
+    });
+    openDropdownId = null;
+}
+
+function toggleDropdown(id) {
+    const menu = document.getElementById('dropdownMenu' + id);
+    const isOpen = menu.classList.contains('show');
+    
+    closeAllDropdowns();
+    
+    if (!isOpen) {
+        menu.classList.add('show');
+        openDropdownId = id;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('click', function(e) {
+        const dropdownBtn = e.target.closest('[id^="dropdown-btn-"]');
+        const dropdownMenu = e.target.closest('.dropdown-menu');
+        
+        if (dropdownBtn) {
+            e.stopPropagation();
+            const id = dropdownBtn.id.replace('dropdown-btn-', '');
+            toggleDropdown(id);
+        } else if (!dropdownMenu || !dropdownMenu.classList.contains('show')) {
+            closeAllDropdowns();
+        }
+    });
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeAllDropdowns();
+        }
+    });
+});
+
+function handleAction(action, id) {
+    closeAllDropdowns();
+    if (action === 'reminder') {
+        sendReminder(id);
+    }
+}
+
 function sendReminder(id) {
     if(confirm('Send reminder SMS to client?')) {
         fetch(`/admin/appointments/${id}/reminder`, {
@@ -153,22 +346,8 @@ function sendReminder(id) {
     }
 }
 
-function toggleDropdown(id) {
-    const menu = document.getElementById('dropdownMenu'+id);
-    menu.classList.toggle('show');
-    document.addEventListener('click', function close(e){
-        if(!menu.contains(e.target) && e.target.closest('button') === null) {
-            menu.classList.remove('show');
-            document.removeEventListener('click', close);
-        }
-    });
-}
-
-function openStatusModal(id) {
-    alert('Open status modal for appointment #'+id);
-}
-
 function openCheckoutModal(id) {
+    closeAllDropdowns();
     alert('Open checkout POS modal for appointment #'+id);
 }
 </script>

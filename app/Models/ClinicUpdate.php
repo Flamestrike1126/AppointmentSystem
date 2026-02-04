@@ -9,9 +9,12 @@ class ClinicUpdate extends Model
     protected $fillable = ['title', 'content', 'read_by'];
     
     protected $casts = [
-        'read_by' => 'array',  // Auto JSON decode/encode
-        'created_at' => 'datetime'
-    ];
+    'read_by'        => 'array',
+    'dismissed_by'   => 'array',
+    'created_at'     => 'datetime',
+];
+
+    
 
     // ✅ Simple check - NO relationships needed
     public function isReadBy($userId)
