@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
@@ -6,12 +6,14 @@
 
     <title>{{ $title ?? config('app.name', 'Clinic System') }}</title>
 
-    <!-- Google Fonts: Inter for that professional UI look -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
     @stack('styles')
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -19,58 +21,118 @@
 
     <style>
         :root {
-            --bg-body: #f8fafc;
+            --bg-body: #f5f9f7;
             --card-bg: #ffffff;
             --text-main: #1e293b;
             --text-muted: #64748b;
-            --primary-color: #2563eb;
+            --primary-color: #059669;
             --accent-success: #10b981;
-            --border-color: #e2e8f0;
+            --border-color: #d7ece3;
+            --page-max-width: 1680px;
+        }
+
+        html {
+            scrollbar-gutter: stable;
         }
 
         body {
-            background-color: var(--bg-body);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background:
+                radial-gradient(900px 400px at 50% -220px, rgba(16, 185, 129, 0.12), transparent 70%),
+                var(--bg-body);
+            font-family: 'Manrope', 'Nunito Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: var(--text-main);
-            font-size: 0.925rem;
-            letter-spacing: -0.01em;
+            font-size: 0.89rem;
+            letter-spacing: -0.006em;
             -webkit-font-smoothing: antialiased;
+            overflow-y: scroll;
         }
 
         /* LAYOUT */
         .app-wrapper {
-            padding: 24px;
-            max-width: 1600px;
-            margin: 10px auto;
+            width: 100%;
+            max-width: var(--page-max-width);
+            padding-top: 96px;
+            padding-bottom: 14px;
+            padding-left: 0.3rem;
+            padding-right: 0.3rem;
+            margin: 0 auto;
         }
-    /* ✅ Slightly reduce sidebars, expand main content */
+
+        @media (min-width: 640px) {
+            .app-wrapper {
+                padding-left: 0.45rem;
+                padding-right: 0.45rem;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .app-wrapper {
+                padding-left: 0.6rem;
+                padding-right: 0.6rem;
+            }
+        }
+
+        .app-wrapper > .row {
+            --bs-gutter-x: 0.72rem;
+            --bs-gutter-y: 0.82rem;
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        .app-wrapper > .row > * {
+            padding-left: calc(var(--bs-gutter-x) * 0.5);
+            padding-right: calc(var(--bs-gutter-x) * 0.5);
+        }
+        .row.g-3 > * {
+            min-width: 0;
+        }
+    /* âœ… Slightly reduce sidebars, expand main content */
 @media (min-width: 992px) {
 
   .sidebar-left,
   .sidebar-right {
-    flex: 0 0 23%;      /* instead of 25% */
-    max-width: 23%;
+    flex: 0 0 22%;
+    max-width: 22%;
+    position: sticky;
+    top: 98px;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
   }
 
   .main-center {
-    flex: 0 0 54%;      /* instead of 50% */
-    max-width: 54%;
+    flex: 0 0 56%;
+    max-width: 56%;
+  }
+}
+
+@media (min-width: 1400px) {
+  .sidebar-left,
+  .sidebar-right {
+    flex: 0 0 21%;
+    max-width: 21%;
+  }
+
+  .main-center {
+    flex: 0 0 58%;
+    max-width: 58%;
   }
 }
 
        .card-box {
     background: var(--card-bg);
-    border-radius: 12px;
+    border-radius: 18px;
     border: 1px solid var(--border-color);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-    padding: 1.25rem; /* This remains for the sidebars */
+    box-shadow: 0 14px 30px rgba(2, 6, 23, 0.05);
+    padding: 1.1rem;
     transition: transform 0.2s ease;
     overflow: hidden; /* Add this */
 }
 
-/* Add this to handle the "no padding" override for the main center */
-.main-center .card-box {
+/* Main content wrapper */
+.card-box--main {
     padding: 0 !important; 
+    overflow: visible !important;
 }
 
         .card-box + .card-box {
@@ -79,23 +141,23 @@
 
         /* TEXT STYLES */
         .section-title {
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.08em;
             color: var(--text-muted);
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             display: flex;
             align-items: center;
         }
 
         .section-title i {
             margin-right: 8px;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
 
         .small-text {
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
             line-height: 1.6;
         }
@@ -110,8 +172,8 @@
             background: #ecfdf5;
             color: var(--accent-success);
             border: 1px solid #d1fae5;
-            border-radius: 8px;
-            padding: 12px;
+            border-radius: 12px;
+            padding: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -119,15 +181,128 @@
             font-weight: 600;
         }
 
+        .tips-list {
+            margin: 0;
+            padding-left: 1.1rem;
+            color: var(--text-main);
+            font-size: 0.82rem;
+            line-height: 1.55;
+        }
+
+        .tips-list li + li {
+            margin-top: 6px;
+        }
+
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid;
+        }
+
+        .status-chip--open {
+            background: #ecfdf5;
+            color: #047857;
+            border-color: #6ee7b7;
+        }
+
+        .status-chip--closed {
+            background: #fef2f2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        .muted-note {
+            font-size: 0.78rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        .contact-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .contact-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            border-radius: 12px;
+            padding: 9px 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.86rem;
+            border: 1px solid #d7ece3;
+            color: #0f172a;
+            background: #f7fcfa;
+            transition: all 0.2s ease;
+        }
+
+        .contact-btn:hover {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #0f172a;
+        }
+
+        .contact-btn--call {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            border-color: transparent;
+            color: #ffffff;
+        }
+
+        .contact-btn--call:hover {
+            color: #ffffff;
+            filter: brightness(0.98);
+        }
+
+        .urgent-note {
+            margin-top: 10px;
+            padding: 9px;
+            border-radius: 10px;
+            border: 1px solid #fecaca;
+            background: #fff1f2;
+            color: #9f1239;
+            font-size: 0.76rem;
+            line-height: 1.45;
+        }
+
+        .faq-item + .faq-item {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #edf2f7;
+        }
+
+        .faq-q {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 3px;
+        }
+
+        .faq-a {
+            font-size: 0.77rem;
+            color: #64748b;
+            line-height: 1.45;
+            margin: 0;
+        }
+
         /* TABLE CUSTOMIZATION */
         .table {
             margin-bottom: 0;
         }
         .table td {
-            padding: 10px 0;
+            padding: 8px 0;
             border-bottom: 1px solid #f1f5f9;
             color: var(--text-main);
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
         .table tr:last-child td {
             border-bottom: none;
@@ -154,17 +329,38 @@
             border-bottom: none;
         }
 
+        .progress {
+            border-radius: 999px;
+            background-color: #e2f7ed;
+        }
+
+        .progress-bar.bg-primary {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%) !important;
+        }
+
+        .badge.bg-light.text-dark.border {
+            background: #ecfdf5 !important;
+            color: #065f46 !important;
+            border-color: #a7f3d0 !important;
+            font-weight: 700;
+        }
+
         /* NAVIGATION OVERRIDE (Optional adjustment) */
-        nav {
-            background: white !important;
+        nav:not(.topbar-wrap) {
+            background: rgba(255, 255, 255, 0.92) !important;
+            backdrop-filter: blur(6px);
             border-bottom: 1px solid var(--border-color) !important;
             box-shadow: none !important;
         }
 
         /* RESPONSIVE */
         @media (max-width: 992px) {
-            .app-wrapper { padding: 12px; }
+            .app-wrapper {
+                padding-top: 88px;
+                padding-bottom: 8px;
+            }
             aside { margin-bottom: 16px; }
+            .card-box { padding: 1rem; }
         }
     </style>
 </head>
@@ -173,12 +369,16 @@
 
 @include('layouts.navigation')
 
-<div class="container app-wrapper">
+<div class="container-fluid app-wrapper">
 
-    <div class="row g-4">
+    <div class="row g-3">
+        @php
+            $isAboutPage = request()->routeIs('user.about');
+        @endphp
 
         <!-- LEFT SIDEBAR -->
-        <aside class="col-lg-3 sidebar-left"> 
+        @if(!$isAboutPage)
+        <aside class="col-12 col-lg-3 order-2 order-lg-1 sidebar-left"> 
             <div class="card-box">
                 <div class="section-title"><i class="fa-regular fa-calendar"></i> Today</div>
                 <div class="fw-semibold fs-5">{{ now()->format('l') }}</div>
@@ -186,20 +386,53 @@
             </div>
 
             <div class="card-box">
-                <div class="section-title"><i class="fa-regular fa-clock"></i> Appointments</div>
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small-text">Slots Booked</span>
-                    <span class="badge bg-light text-dark border" id="slotCount">0 / 10</span>
+                <div class="section-title"><i class="fa-solid fa-signal"></i> Clinic Status</div>
+                @php
+                    $currentTime = now();
+                    $openAt = $currentTime->copy()->setTime(8, 0);
+                    $closeAt = $currentTime->copy()->setTime(17, 30);
+                    $clinicOpen = $currentTime->between($openAt, $closeAt);
+                    $nextOpenAt = $clinicOpen
+                        ? null
+                        : ($currentTime->lt($openAt)
+                            ? $openAt
+                            : $currentTime->copy()->addDay()->setTime(8, 0));
+                @endphp
+                <div class="mb-2">
+                    <span class="status-chip {{ $clinicOpen ? 'status-chip--open' : 'status-chip--closed' }}">
+                        <i class="fa-solid {{ $clinicOpen ? 'fa-circle-check' : 'fa-circle-xmark' }}"></i>
+                        {{ $clinicOpen ? 'Open now' : 'Closed' }}
+                    </span>
                 </div>
-                <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+                <div class="muted-note">
+                    @if($clinicOpen)
+                        Accepting patients until {{ $closeAt->format('h:i A') }} today.
+                    @else
+                        Next opening: {{ $nextOpenAt->format('M d, h:i A') }}.
+                    @endif
                 </div>
+            </div>
+
+            <div class="card-box">
+                <div class="section-title"><i class="fa-regular fa-folder-open"></i> Your Last Visit</div>
+                @if(($lastVisit ?? null))
+                    @php
+                        $lastVisitDate = \Carbon\Carbon::parse($lastVisit->visited_at ?? $lastVisit->schedule_datetime ?? $lastVisit);
+                        $recommendedFollowUp = isset($lastVisit->recommended_follow_up_at)
+                            ? \Carbon\Carbon::parse($lastVisit->recommended_follow_up_at)
+                            : $lastVisitDate->copy()->addMonths(6);
+                    @endphp
+                    <div class="fw-semibold fs-6">{{ $lastVisitDate->format('F d, Y') }}</div>
+                    <div class="muted-note mt-1">Recommended follow-up: {{ $recommendedFollowUp->format('F Y') }}</div>
+                @else
+                    <div class="muted-note">No previous visit record yet. Your follow-up recommendation will appear after your first checkup.</div>
+                @endif
             </div>
 
             <div class="card-box">
                 <div class="section-title"><i class="fa-solid fa-circle-info"></i> Clinic Info</div>
                 <div class="small-text mb-2">
-                    <i class="fa-regular fa-clock me-1"></i> Mon – Sun • 8:00 AM – 5:30 PM
+                    <i class="fa-regular fa-clock me-1"></i> Mon - Sun | 8:00 AM - 5:30 PM
                 </div>
                 <div class="small-text">
                     <i class="fa-solid fa-location-dot me-1"></i> Ground Floor, Dra. Charina's Eye Care<br>
@@ -212,11 +445,12 @@
                 Booking Available
             </div>
         </aside>
+        @endif
 
         <!-- MAIN CONTENT -->
        <!-- MAIN CONTENT -->
-<main class="col-lg-6 main-center">
-    <div class="card-box p-0 overflow-hidden"> <!-- Added p-0 and overflow-hidden -->
+<main class="{{ $isAboutPage ? 'col-12 order-1' : 'col-12 col-lg-6 order-1 order-lg-2 main-center' }}">
+    <div class="card-box card-box--main p-0">
         @isset($slot)
             {{ $slot }}
         @endisset
@@ -234,7 +468,19 @@
 </main>
 
         <!-- RIGHT SIDEBAR -->
-        <aside class="col-lg-3 sidebar-right"> 
+        @if(!$isAboutPage)
+        <aside class="col-12 col-lg-3 order-3 sidebar-right"> 
+            <div class="card-box">
+                <div class="section-title"><i class="fa-regular fa-clock"></i> Appointments</div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small-text">Slots Booked</span>
+                    <span class="badge bg-light text-dark border" id="slotCount">0 / 10</span>
+                </div>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+
             <div class="card-box">
                 <div class="section-title text-center justify-content-center">Clinic Updates</div>
                 
@@ -261,22 +507,16 @@
             </div>
 
             <div class="card-box">
-                <div class="section-title mb-3">Services & Fees</div>
-                <table class="table table-borderless">
-                    <tbody>
-                        <tr><td>Eyewear Services</td><td class="text-end price-text">₱700</td></tr>
-                        <tr><td>Prescription</td><td class="text-end price-text">₱150</td></tr>
-                        <tr><td>Eye Exam</td>   <td class="text-end price-text">₱350</td></tr>
-                        <tr><td>Specialized Care</td><td class="text-end price-text">₱500</td></tr>
-                        <tr><td>Diagnostics</td><td class="text-end price-text">₱600</td></tr>
-                        <tr><td>Optical Products</td><td class="text-end price-text">₱1200</td></tr>
-                    </tbody>
-                </table>
-                <div class="text-center mt-3">
-                    <button class="btn btn-light btn-sm w-100 border text-muted">View All Services</button>
-                </div>
+                <div class="section-title mb-3"><i class="fa-solid fa-list-check"></i> Preparation Tips</div>
+                <ul class="tips-list">
+                    <li>Arrive at least 10 to 15 minutes before your schedule.</li>
+                    <li>Bring your latest prescription or previous eye records.</li>
+                    <li>Avoid heavy screen use right before your exam if possible.</li>
+                </ul>
             </div>
+
         </aside>
+        @endif
 
     </div>
 </div>
@@ -303,6 +543,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@livewireScripts
 <script>
     document.getElementById('updateModal')?.addEventListener('show.bs.modal', e => {
         const b = e.relatedTarget;
@@ -314,3 +555,4 @@
 
 </body>
 </html>
+

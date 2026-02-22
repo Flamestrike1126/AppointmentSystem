@@ -6,16 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-   public function up() {
-    Schema::table('schedule', function (Blueprint $table) {
-        $table->text('services')->nullable();
-    });
-}
-
-public function down() {
-    Schema::table('schedule', function (Blueprint $table) {
-        $table->dropColumn('services');
-    });
-}
-
+    public function up(): void
+    {
+        if (!Schema::hasColumn('schedule', 'services')) {
+            Schema::table('schedule', function (Blueprint $table) {
+                $table->text('services')->nullable();
+            });
+        }
+    }
+public function down(): void
+    {
+        if (Schema::hasColumn('schedule', 'services')) {
+            Schema::table('schedule', function (Blueprint $table) {
+                $table->dropColumn('services');
+            });
+        }
+    }
 };
+

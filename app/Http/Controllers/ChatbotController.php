@@ -43,6 +43,14 @@ class ChatbotController extends Controller
     $senderId = $request->sender_role === 'user' ? Auth::id() :
                ($request->sender_role === 'bot' ? Auth::id() : $request->sender_id);
 
+    $authUser = Auth::user();
+    if ($request->sender_role === 'user' && $authUser && $authUser->isChatBlocked()) {
+        return response()->json([
+            'success' => false,
+            'error' => 'Messaging is disabled for your account. Please contact the clinic admin.'
+        ], 423);
+    }
+
     $conversation = Conversation::create([
         'sender_id'   => $senderId,
         'sender_role' => $request->sender_role,
@@ -50,11 +58,6 @@ class ChatbotController extends Controller
         'message'     => $request->message ?? '',
         'image_path'  => $request->image_path ?? null,  // Store image
     ]);
-
-    // If the sender is admin, send a bot message after the admin reply
-    if ($request->sender_role === 'admin' && $request->receiver_id) {
-        $this->sendBotMessage($request->receiver_id);  // Send a bot message after admin reply
-    }
 
     return response()->json(['success' => true, 'conversation' => $conversation]);
 }
@@ -101,11 +104,19 @@ class ChatbotController extends Controller
     /**
      * Handle image attachments
      */
-    public function sendAttachment(Request $request)
+public function sendAttachment(Request $request)
 {
     $request->validate([
         'attachment' => 'required|image|max:5120', // max 5MB
     ]);
+
+    $authUser = Auth::user();
+    if ($authUser && $authUser->isChatBlocked()) {
+        return response()->json([
+            'success' => false,
+            'error' => 'Messaging is disabled for your account. Please contact the clinic admin.'
+        ], 423);
+    }
 
     $file = $request->file('attachment');
     $filename = uniqid() . '.' . $file->getClientOriginalExtension();

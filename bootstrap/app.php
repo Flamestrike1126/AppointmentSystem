@@ -12,15 +12,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-    $middleware->alias([
-        'admin' => \App\Http\Middleware\AdminMiddleware::class,
-    ]);
-})
+        // 1. ADD THIS LINE to trust ngrok's proxy headers
+        $middleware->trustProxies(at: '*');
 
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\AdminMiddleware::class,
+        ]);
+         $middleware->validateCsrfTokens(except: [
+        'paymongo/webhook',
+        'webhook',
+    ]);
+    })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
-    
-
     })->create();
-
-    

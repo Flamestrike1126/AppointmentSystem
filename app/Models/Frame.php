@@ -15,6 +15,17 @@ class Frame extends Model
         'price',
         'description',
         'quantity',
+        'discount_type',
+        'discount_value',
+        'discount_start_at',
+        'discount_end_at',
+    ];
+
+    protected $casts = [
+        'price' => 'decimal:2',
+        'discount_value' => 'decimal:2',
+        'discount_start_at' => 'date',
+        'discount_end_at' => 'date',
     ];
 
     public function colors()

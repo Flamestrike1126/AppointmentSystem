@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="container mt-4">
-    @if($images->count() > 0)
+    @if(isset($images) && count($images) > 0)
         <div class="row">
             @foreach($images as $img)
                 <div class="col-md-3 mb-4">

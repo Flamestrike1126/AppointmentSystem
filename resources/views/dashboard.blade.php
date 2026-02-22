@@ -1,4 +1,5 @@
 <x-app-layout>
+  <div class="ui-page">
 
   <!-- CALENDAR CARD -->
   <div class="ui-card">
@@ -11,6 +12,12 @@
     </div>
 
     <div id="calendar" class="ui-calendar"></div>
+    <div class="ui-calendar-legend" aria-label="Calendar legend">
+      <span class="ui-legend-item"><span class="ui-legend-dot ui-legend-dot--available"></span>Available day</span>
+      <span class="ui-legend-item"><span class="ui-legend-dot ui-legend-dot--blocked"></span>Unavailable day</span>
+      <span class="ui-legend-item"><span class="ui-legend-dot ui-legend-dot--holiday"></span>Holiday</span>
+    </div>
+  </div>
   </div>
 
   <!-- APPOINTMENT FORM MODAL -->
@@ -173,21 +180,38 @@
             </div>
           </div>
 
-          <!-- Payment method (GCash only) -->
+          <!-- Payment method (QRPH) -->
           <div class="ui-section">
             <div class="ui-section__title">Payment Method</div>
 
             <div class="ui-methodrow">
               <div class="ui-methodrow__left">
-                <div class="ui-gcash-badge">GCash</div>
-                <div class="ui-methodrow__text">GCash (PayMongo)</div>
+                <div class="ui-gcash-badge">QRPH</div>
+                <div class="ui-methodrow__text">QRPH (PayMongo)</div>
               </div>
               <div class="ui-methodrow__chev">›</div>
             </div>
 
             <div class="ui-help" style="margin-top:10px;">
-              You will be redirected to PayMongo Checkout to pay via GCash.
+              You will be redirected to PayMongo Checkout (QRPH). If using one phone only, take a screenshot of the QR, then in GCash use Scan QR > Album/Upload QR to pay.
             </div>
+            <div class="ui-help" style="margin-top:6px;">
+              Alternative: open this booking page on another device and scan the QR using your phone.
+            </div>
+
+            <div class="ui-help" style="margin-top:12px; border:1px solid #fde68a; background:#fffbeb; color:#92400e; border-radius:12px; padding:10px;">
+              Cancellation/Refund Policy:
+              1) One reschedule request per appointment and once every 7 days.
+              2) Cancelling within 24 hours is non-refundable.
+              3) Repeated refund requests may be restricted.
+              4) For QRPH payments, refunds are processed in-clinic only after admin approval.
+              5) If approved, a unique refund claim code is issued and must be presented at the clinic cashier.
+            </div>
+
+            <label style="display:flex; gap:8px; margin-top:12px; font-size:13px; color:#334155; align-items:flex-start;">
+              <input type="checkbox" id="policyAgreeCheckbox" style="margin-top:2px;">
+              <span>I understand and agree to the cancellation, reschedule, and refund policy.</span>
+            </label>
           </div>
         </div>
 
@@ -195,8 +219,8 @@
           <button type="button" class="btn btn-light ui-btn ui-btn--ghost" onclick="goBackToAppointment()">Back</button>
 
           <!-- ✅ PAYMONGO BUTTON -->
-          <button type="button" class="btn btn-success ui-btn ui-btn--success" id="payWithGcashBtn">
-            Pay ₱50 via GCash
+          <button type="button" class="btn btn-success ui-btn ui-btn--success" id="payWithGcashBtn" disabled>
+            Pay ₱50 via QRPH
           </button>
         </div>
 
@@ -208,9 +232,11 @@
   <style>
     :root{
       --bg:#ffffff;
-      --text:#111827;
-      --muted:#6b7280;
-      --border: rgba(17, 24, 39, .10);
+      --text:#0f172a;
+      --muted:#64748b;
+      --border: rgba(148, 163, 184, .26);
+      --surface:#f8fbff;
+      --ring: rgba(37, 99, 235, .24);
 
       --blue:#2563eb;
       --blue2:#1d4ed8;
@@ -218,102 +244,216 @@
       --green:#16a34a;
       --green2:#15803d;
 
-      --radius: 18px;
-      --radius2: 14px;
+      --radius: 22px;
+      --radius2: 18px;
 
-      --shadow: 0 16px 38px rgba(2, 6, 23, .08);
-      --shadowSm: 0 8px 18px rgba(2, 6, 23, .06);
+      --shadow: 0 18px 40px rgba(2, 6, 23, .08);
+      --shadowSm: 0 10px 24px rgba(2, 6, 23, .06);
     }
 
     body, .modal-content, .fc, .btn, .form-control, .form-select, label {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, system-ui, sans-serif;
+      font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       color: var(--text);
       font-weight: 400;
       letter-spacing: 0;
     }
 
     .ui-card{
-      background: var(--bg);
+      background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 18px;
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+      animation: ui-fade .28s ease;
     }
-    .ui-card__head{ padding: 4px 6px 14px; }
+    .ui-card::before{
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -130px;
+      top: -160px;
+      background: radial-gradient(circle, rgba(37,99,235,.14), rgba(37,99,235,0));
+      pointer-events: none;
+    }
+    .ui-page{
+      max-width: 100%;
+      margin: 2px auto 0;
+    }
+    .ui-card__head{
+      padding: 4px 6px 12px;
+      position: relative;
+      z-index: 1;
+    }
     .ui-eyebrow{
-      font-size: .76rem;
+      font-size: .74rem;
       color: var(--muted);
       text-transform: uppercase;
-      font-weight: 500;
-      letter-spacing: .12px;
+      font-weight: 700;
+      letter-spacing: .16em;
     }
     .ui-title{
       margin: 6px 0 0;
-      font-size: 1.15rem;
-      font-weight: 500;
-      letter-spacing: -.15px;
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -.03em;
     }
     .ui-subtitle{
-      margin: 6px 0 0;
+      margin: 4px 0 0;
       font-size: .95rem;
       color: var(--muted);
       font-weight: 400;
     }
 
-    .ui-calendar{
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius2);
-      padding: 12px;
-      box-shadow: var(--shadowSm);
-      min-height: 520px;
-    }
-
-    .fc-theme-standard td, .fc-theme-standard th{ border:none !important; }
-    .fc .fc-toolbar-title{
-      font-size: 1.02rem !important;
-      font-weight: 500 !important;
-    }
-    .fc .fc-button{
-      background: rgba(17, 24, 39, .04) !important;
-      border: 1px solid var(--border) !important;
-      border-radius: 999px !important;
-      padding: 7px 12px !important;
-      color: var(--text) !important;
-      font-weight: 500 !important;
+    .card-box--main{
+      background: transparent !important;
+      border: none !important;
       box-shadow: none !important;
     }
-    .fc .fc-button:hover{ background: rgba(17, 24, 39, .07) !important; }
+
+    .ui-calendar{
+      background: linear-gradient(180deg, #ffffff 0%, var(--surface) 100%);
+      border: 1px solid rgba(148, 163, 184, .20);
+      border-radius: var(--radius2);
+      padding: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.95);
+      min-height: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .fc-theme-standard td, .fc-theme-standard th{ border-color: rgba(148,163,184,.20) !important; }
+    .fc .fc-scrollgrid{ border: none !important; }
+    .fc .fc-toolbar.fc-header-toolbar{
+      margin-bottom: .9rem;
+      padding: 2px 2px 8px;
+    }
+    .fc .fc-toolbar-chunk{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fc .fc-toolbar-title{
+      font-size: 1.2rem !important;
+      font-weight: 800 !important;
+      letter-spacing: -.02em;
+    }
+    .ui-calendar-legend{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px 16px;
+      margin-top:10px;
+      padding: 0 2px 2px;
+    }
+    .ui-legend-item{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      font-size:.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .ui-legend-dot{
+      width:10px;
+      height:10px;
+      border-radius:999px;
+      display:inline-block;
+      border:1px solid rgba(148,163,184,.35);
+    }
+    .ui-legend-dot--available{
+      background: rgba(37,99,235,.14);
+      border-color: rgba(37,99,235,.28);
+    }
+    .ui-legend-dot--blocked{
+      background: rgba(239,68,68,.20);
+      border-color: rgba(239,68,68,.28);
+    }
+    .ui-legend-dot--holiday{
+      background: rgba(245,158,11,.25);
+      border-color: rgba(245,158,11,.35);
+    }
+    .fc .fc-button{
+      background: rgba(255,255,255,.9) !important;
+      border: 1px solid rgba(148,163,184,.34) !important;
+      border-radius: 999px !important;
+      padding: 7px 13px !important;
+      color: var(--text) !important;
+      font-weight: 700 !important;
+      box-shadow: 0 4px 10px rgba(15,23,42,.05) !important;
+      font-size: .82rem !important;
+      text-transform: lowercase !important;
+    }
+    .fc .fc-button:hover{
+      background: #fff !important;
+      border-color: rgba(37,99,235,.28) !important;
+      transform: translateY(-1px);
+    }
     .fc .fc-button-primary:not(:disabled).fc-button-active{
-      background: var(--blue) !important;
-      border-color: rgba(37,99,235,.25) !important;
+      background: linear-gradient(135deg, var(--blue), var(--blue2)) !important;
+      border-color: rgba(37,99,235,.35) !important;
       color: #fff !important;
+      box-shadow: 0 10px 18px rgba(37,99,235,.28) !important;
     }
     .fc .fc-col-header-cell-cushion{
-      font-size: .78rem;
-      font-weight: 500;
+      font-size: .77rem;
+      font-weight: 700;
       color: var(--muted);
+      letter-spacing: .03em;
       text-decoration:none !important;
     }
-    .fc .fc-daygrid-day-frame{ padding: 6px; }
+    .fc .fc-daygrid-day-frame{
+      padding: 6px;
+      min-height: 54px;
+    }
     .fc .fc-daygrid-day{
       border-radius: 14px;
-      transition: background .18s ease, transform .18s ease;
+      transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
     }
     .fc .fc-daygrid-day:hover{
-      background: rgba(37, 99, 235, .06);
-      transform: translateY(-1px);
+      background: rgba(37, 99, 235, .08);
+      box-shadow: inset 0 0 0 1px rgba(37,99,235,.14);
+      transform: translateY(-1px) scale(1.01);
       cursor: pointer;
     }
     .fc .fc-daygrid-day-number{
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-size: .82rem;
-      font-weight: 500;
+      font-weight: 700;
       color: var(--text);
+      transition: background .2s ease;
+    }
+    .fc .fc-day-sat .fc-daygrid-day-number,
+    .fc .fc-day-sun .fc-daygrid-day-number{ color:#334155; }
+
+    @media (max-width: 992px){
+      .ui-page{
+        max-width: 100%;
+      }
+      .ui-card{
+        padding: 12px;
+      }
+      .fc .fc-toolbar.fc-header-toolbar{
+        margin-bottom: .55rem;
+      }
+      .fc .fc-toolbar-title{
+        font-size: 1.05rem !important;
+      }
     }
     .fc .fc-day-today{
-      outline: 2px solid rgba(37, 99, 235, .22);
+      outline: 2px solid var(--ring);
       outline-offset: -2px;
-      background: #fff !important;
+      background: linear-gradient(180deg, rgba(37,99,235,.07), rgba(37,99,235,.02)) !important;
+    }
+    .fc .fc-day-today .fc-daygrid-day-number{
+      background: rgba(37,99,235,.14);
+      color: #1e3a8a;
     }
     .fc-day-past{ opacity: .45; }
     .fc-blocked{
@@ -322,7 +462,12 @@
       cursor: not-allowed !important;
     }
     .fc-blocked .fc-daygrid-day-number{ color:#ef4444 !important; }
-    .fc-holiday{ background: rgba(245, 158, 11, .10) !important; }
+    .fc-holiday{ background: rgba(245, 158, 11, .12) !important; }
+
+    @keyframes ui-fade{
+      from{ opacity: .0; transform: translateY(8px); }
+      to{ opacity: 1; transform: translateY(0); }
+    }
 
     .ui-modal{
       border-radius: var(--radius) !important;
@@ -619,11 +764,13 @@
       const calendarEl = document.getElementById('calendar');
       const calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: 'dayGridMonth',
-        height: 520,
+        height: 440,
+        fixedWeekCount: false,
+        showNonCurrentDates: true,
         headerToolbar: {
-          left: 'prev,next today',
+          left: 'prev,next',
           center: 'title',
-          right: 'dayGridMonth,timeGridWeek,timeGridDay'
+          right: ''
         },
         dayMaxEvents: true,
 
@@ -720,13 +867,31 @@
             timeSelect.innerHTML = '<option value="">-- Select Time --</option>';
 
             const times = ['8:00 AM','9:00 AM','10:00 AM','11:00 AM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
+            const bookedSet = new Set(data.bookedTimesDisplay || []);
+            const cutoffSet = new Set(data.sameDayBlockedTimes || []);
             times.forEach(time => {
               const opt = document.createElement('option');
               opt.value = time;
-              opt.textContent = data.bookedTimes.includes(time) ? `${time} (Booked)` : time;
-              opt.disabled = data.bookedTimes.includes(time);
+              if (bookedSet.has(time)) {
+                opt.textContent = `${time} (Booked)`;
+                opt.disabled = true;
+              } else if (cutoffSet.has(time)) {
+                opt.textContent = `${time} (Unavailable - 2-hour cutoff)`;
+                opt.disabled = true;
+              } else {
+                opt.textContent = time;
+                opt.disabled = false;
+              }
               timeSelect.appendChild(opt);
             });
+
+            if ((data.sameDayBlockedTimes || []).length > 0 && data.cutoffLabel) {
+              const note = document.createElement('option');
+              note.value = '';
+              note.textContent = `Same-day rule: choose ${data.cutoffLabel} or later`;
+              note.disabled = true;
+              timeSelect.insertBefore(note, timeSelect.children[1] || null);
+            }
 
             const pill = document.getElementById('summaryTimePill');
             if (pill) pill.textContent = timeSelect.value || 'Select time';
@@ -773,6 +938,10 @@
 
           document.getElementById('paymentDateText').textContent = document.getElementById('selectedDate').value;
           document.getElementById('paymentTimeText').textContent = timeSelect.value;
+          const policyAgreeCheckbox = document.getElementById('policyAgreeCheckbox');
+          const payWithGcashBtn = document.getElementById('payWithGcashBtn');
+          if (policyAgreeCheckbox) policyAgreeCheckbox.checked = false;
+          if (payWithGcashBtn) payWithGcashBtn.disabled = true;
 
           bootstrap.Modal.getInstance(document.getElementById('appointmentModal')).hide();
           new bootstrap.Modal(document.getElementById('paymentModal')).show();
@@ -782,12 +951,19 @@
       // ✅ PayMongo Checkout (redirect)
       document.getElementById('payWithGcashBtn').addEventListener('click', async function () {
         try {
+          const policyAgreed = document.getElementById('policyAgreeCheckbox')?.checked;
+          if (!policyAgreed) {
+            alert("Please agree to the cancellation and refund policy before payment.");
+            return;
+          }
+
           const payload = {
             date: document.getElementById('payment_date').value,
             Time: document.getElementById('payment_Time').value,
             contact_number: document.getElementById('payment_contact_number').value,
             services: document.getElementById('payment_services').value, // JSON string
             notes: document.getElementById('payment_notes').value || '',
+            policy_agreed: true,
           };
 
           const res = await fetch("{{ route('paymongo.checkout.create') }}", {
@@ -830,7 +1006,16 @@ try {
         const apptModalEl = document.getElementById('appointmentModal');
         new bootstrap.Modal(apptModalEl).show();
       };
+
+      const policyAgreeCheckbox = document.getElementById('policyAgreeCheckbox');
+      const payWithGcashBtn = document.getElementById('payWithGcashBtn');
+      policyAgreeCheckbox?.addEventListener('change', function() {
+        if (payWithGcashBtn) {
+          payWithGcashBtn.disabled = !this.checked;
+        }
+      });
     });
   </script>
 
 </x-app-layout>
+

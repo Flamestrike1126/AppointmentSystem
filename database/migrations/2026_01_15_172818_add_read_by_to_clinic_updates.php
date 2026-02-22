@@ -12,8 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clinic_updates', function (Blueprint $table) {
-    $table->json('read_by')->nullable()->default('[]');
-    });
+    $table->json('read_by')->nullable(); // no default
+});
+
     }
 
     /**

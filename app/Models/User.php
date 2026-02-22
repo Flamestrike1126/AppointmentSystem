@@ -28,6 +28,10 @@ class User extends Authenticatable
         'is_blocked',
         'blocked_until',
         'blocked_reason',
+        'is_chat_blocked',
+        'chat_blocked_at',
+        'chat_block_reason',
+        'chat_blocked_by',
     ];
 
     /**
@@ -51,6 +55,8 @@ class User extends Authenticatable
             'is_active'         => 'boolean',
             'is_blocked'        => 'boolean',
             'blocked_until'     => 'datetime',
+            'is_chat_blocked'   => 'boolean',
+            'chat_blocked_at'   => 'datetime',
         ];
     }
 
@@ -74,6 +80,11 @@ public function isRestricted(): bool
     
     // Temporarily blocked and still within block period
     return now()->lessThan($this->blocked_until);
+}
+
+public function isChatBlocked(): bool
+{
+    return (bool) $this->is_chat_blocked;
 }
 
 
