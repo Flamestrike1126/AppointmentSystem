@@ -22,23 +22,35 @@ class ClinicUpdateController extends Controller
         'content' => 'required',
     ]);
 
-    ClinicUpdate::create($request->only('title', 'content'));
+    ClinicUpdate::create([
+        'title'   => $request->input('title'),
+        'content' => $request->input('content'),
+        'read_by' => [],
+    ]);
 
     return back()->with('success', 'Clinic update added.');
 }
 
 
-   public function update(Request $request, ClinicUpdate $clinic_update)
+
+  public function update(Request $request, ClinicUpdate $clinic_update)
 {
     $request->validate([
         'title'   => 'required|max:255',
         'content' => 'required',
     ]);
 
-    $clinic_update->update($request->only('title', 'content'));
+    $clinic_update->update([
+        'title'   => $request->input('title'),
+        'content' => $request->input('content'),
+        'edited_at' => now(),
+
+        // keep read_by as-is
+    ]);
 
     return back()->with('success', 'Clinic update updated.');
 }
+
 
 
     public function destroy(ClinicUpdate $clinic_update)

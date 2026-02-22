@@ -17,9 +17,17 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\Userappointment;
 use App\Http\Controllers\CaptureController;
-use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminMessengerController;
 use App\Livewire\Admin\BlockedDates;
+use App\Http\Controllers\Auth\OtpController;
+use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\PayMongoWebhookController;
+use App\Http\Controllers\Admin\ReceiptController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
+use App\Models\ClinicUpdate;
+use App\Models\Service;
+
+
 
 
 /*
@@ -28,15 +36,30 @@ use App\Livewire\Admin\BlockedDates;
 |--------------------------------------------------------------------------
 */
 Route::get('/', function () {
-    return view('welcome');
+    $services = Service::orderBy('service_name')->get();
+    $updates = ClinicUpdate::latest()->take(4)->get();
+    return view('welcome', compact('services', 'updates'));
 });
+
+Route::get('/about-us', function () {
+    $updates = ClinicUpdate::latest()->take(5)->get();
+    $services = Service::orderBy('service_name')->get();
+
+    return view('about-public', compact('updates', 'services'));
+})->name('user.about');
 
 /*
 |--------------------------------------------------------------------------
 | Authenticated & Verified Users
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::post('/paymongo/webhook', [PayMongoWebhookController::class, 'handleWebhook'])
+    ->name('paymongo.webhook');
+
+// Alias for existing PayMongo dashboard setups using /webhook
+Route::post('/webhook', [PayMongoWebhookController::class, 'handleWebhook'])
+    ->name('paymongo.webhook.alias');
+Route::middleware(['auth'])->group(function () {
 
     // Role-based redirect
     Route::get('/redirect', function () {
@@ -51,7 +74,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     */
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
-
+    
     /*
     | Eyewear / Frames
     */
@@ -60,7 +83,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/gallery', [UserFrameController::class, 'gallery'])
         ->name('user.gallery');
-    
+
     /*
     | Try-On
     */
@@ -100,6 +123,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     /*
     | Appointments (User Side)
     */
+    
     Route::get('/appointments', [AppointmentController::class, 'index'])
         ->name('appointments.index');
 
@@ -111,21 +135,41 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/my_appointments', [Userappointment::class, 'index'])
         ->name('my_appointments');
-    Route::post('/appointments/payment/process', [AppointmentController::class, 'processPayment'])->name('appointments.payment.process');
+        Route::post('/paymongo/checkout/create', [AppointmentController::class, 'createPaymongoCheckout'])
+    ->name('paymongo.checkout.create');
+
+Route::get('/payment/success', [AppointmentController::class, 'paymentSuccess'])
+    ->name('payment.success');
+
+Route::get('/payment/cancel', [AppointmentController::class, 'paymentCancel'])
+    ->name('payment.cancel');
+
+   // Route::post('/appointments/payment/process', [AppointmentController::class, 'processPayment'])->name('appointments.payment.process');
     
-    Route::post('/appointments/payment/upload', [AppointmentController::class, 'uploadProof'])
-    ->name('appointments.payment.upload');
+    //Route::post('/appointments/payment/upload', [AppointmentController::class, 'uploadProof'])
+    //->name('appointments.payment.upload');
     Route::patch('/my_appointments/{id}/cancel', [Userappointment::class, 'cancel'])
         ->name('my_appointments.cancel');
+        Route::patch('/my_appointments/{id}/reschedule', [Userappointment::class, 'reschedule'])
+    ->name('my_appointments.reschedule');
+   
+Route::post('/my_appointments/{id}/refund', [Userappointment::class, 'requestRefund'])
+    ->name('my_appointments.refund');
+Route::post('/my_appointments/{id}/pay', [AppointmentController::class, 'resumePayment'])
+    ->name('my_appointments.pay');
+
 
    /*
 | Notifications (User) - FIXED ROUTES
 */
 
-    Route::get('/notifications', [NotificationController::class, 'getNotifications'])->name('notifications.get');
-Route::post('/notifications/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
-Route::post('/notifications/clear', [NotificationController::class, 'clearOne'])->name('notifications.clear');
-Route::post('/notifications/clear-all', [NotificationController::class, 'clearAll'])->name('notifications.clearAll');
+ Route::get('/notifications', [NotificationController::class, 'getNotifications']);
+
+Route::post('/notifications/read', [NotificationController::class, 'markAsRead']);
+
+Route::post('/notifications/clear-all', [NotificationController::class, 'clearAll']);
+
+Route::post('/notifications/dismiss', [NotificationController::class, 'dismiss']);
 
     /*
     | Profile
@@ -156,18 +200,28 @@ Route::prefix('admin')
         Route::get('/dashboard', [AdminController::class, 'dashboard'])
             ->name('dashboard');
     //messenger 
+     Route::get('/messenger', [AdminMessengerController::class, 'index'])
+        ->name('messenger.index');
+    Route::get('/messenger/{user}/messages', [AdminMessengerController::class, 'messages'])
+            ->name('messenger.messages');
     Route::post('/messenger/{user}/send', [AdminMessengerController::class, 'send'])
             ->name('messenger.send');
+    Route::post('/messenger/{user}/block', [AdminMessengerController::class, 'blockUser'])
+            ->name('messenger.block');
+    Route::post('/messenger/{user}/unblock', [AdminMessengerController::class, 'unblockUser'])
+            ->name('messenger.unblock');
 
-        Route::get('/messenger', [AdminMessengerController::class, 'index'])
-    ->name('messenger');
+        
         /*
         | Notifications (Admin)
         */
-        
+        Route::get('/notifications', [AdminNotificationController::class, 'index'])
+            ->name('notifications.index');
+        Route::post('/notifications/mark-all-read', [AdminNotificationController::class, 'markAllRead'])
+            ->name('notifications.markAllRead');
+        Route::get('/notifications/mark-all-read', [AdminNotificationController::class, 'markAllRead'])
+            ->name('notifications.markAllRead.get');
 
-        Route::post('/notifications/send', [AdminNotificationController::class, 'send'])
-            ->name('notifications.send');
 
         /*
         | Users Management
@@ -199,11 +253,10 @@ Route::prefix('admin')
             ->name('appointments.pending');
 
         // Add this missing route for sending reminders
-        Route::post('/admin/appointments/{id}/remind', [AdminController::class, 'sendReminder'])
-            ->name('appointments.sendReminder');
+        Route::post('/appointments/{id}/reminder', [AdminController::class, 'sendReminder'])
+            ->name('appointments.reminder');
 
-        // Status-based update (Fix for your error)
-        Route::put('/appointments/{id}/status', [AdminController::class, 'updateStatus'])
+        Route::post('appointments/{id}/status', [AdminController::class, 'updateStatus'])
     ->name('appointments.updateStatus');
 
         
@@ -229,11 +282,36 @@ Route::prefix('admin')
         /*
         | POS
         */
+        //recipt area 
+       Route::get('/pos/tx/{id}/status', [PosController::class, 'txStatus'])
+    ->name('admin.pos.tx.status');
+Route::get('/pos/tx/{id}/receipt', [ReceiptController::class, 'receiptJson'])
+    ->name('pos.tx.receipt');
+
+        Route::get('/pos/receipt/{tx}/txt', [ReceiptController::class, 'downloadTxt'])
+    ->name('pos.receipt.txt');
+
         Route::get('/pos', [PosController::class, 'index'])
             ->name('pos');
 
+        Route::get('/transactions', [AdminController::class, 'transactions'])
+            ->name('transactions.index');
+
+        Route::get('/stock-history', [AdminController::class, 'stockHistory'])
+            ->name('stock.history');
+
         Route::post('/pos/store', [PosController::class, 'store'])
             ->name('pos.store');
+        Route::resource('services', ServiceController::class)->only(['index','store','update','destroy']);
+        Route::get('/pos/products', [PosController::class, 'getProducts'])
+    ->name('pos.products');
+   // Generate QRPH (AJAX)
+Route::post('/pos/qrph', [PosController::class, 'createQrph'])->name('pos.qrph');
+
+Route::post('/appointments/{id}/checkout', [PosController::class, 'appointmentCheckout'])
+    ->name('appointments.checkout');
+    Route::get('/appointments/{id}/pos', [PosController::class, 'appointmentPos'])
+    ->name('appointments.pos');
 
         /*
         | Frames
@@ -246,6 +324,9 @@ Route::prefix('admin')
 
         Route::delete('/frames/{id}', [FramesController::class, 'destroy'])
             ->name('frames.delete');
+        Route::get('/frames/{id}/edit', [FramesController::class, 'edit'])->name('frames.edit');
+        Route::put('/frames/{id}', [FramesController::class, 'update'])->name('frames.update');
+        Route::post('/frames/discount-all', [FramesController::class, 'discountAll'])->name('frames.discount_all');
         
         Route::get('/appointments/blocked-dates', function () {
     return view('admin.appointments.blocked-dates-page');
@@ -279,5 +360,9 @@ Route::prefix('admin')
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->name('logout');
+
+
+Route::post('/send-otp', [OtpController::class, 'send'])->name('otp.send');
+Route::post('/verify-otp', [OtpController::class, 'verify'])->name('otp.verify');
 
 require __DIR__ . '/auth.php';

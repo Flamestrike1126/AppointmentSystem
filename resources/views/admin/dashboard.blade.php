@@ -2,207 +2,368 @@
 @section('page-title', 'Advanced Analytics')
 
 @section('content')
-<!-- 🕐 FULL TIME FILTERS -->
-<div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 rounded-3xl mb-8 shadow-2xl">
-    <div class="flex flex-wrap gap-2 justify-center lg:justify-start">
-        @php $periods = [
-            'today' => ['label' => 'Today', 'icon' => 'calendar-day'],
-            'week' => ['label' => 'This Week', 'icon' => 'calendar-week'],
-            'month' => ['label' => 'This Month', 'icon' => 'calendar'],
-            'quarter' => ['label' => 'This Quarter', 'icon' => 'calendar-alt'],
-            'year' => ['label' => '2026 YTD', 'icon' => 'chart-bar'],
-            'last_month' => ['label' => 'Last Month', 'icon' => 'calendar-times'],
-            'last_quarter' => ['label' => 'Last Qtr', 'icon' => 'history'],
-            'last_year' => ['label' => '2025 Full Year', 'icon' => 'calendar-check']
-        ]; @endphp
-        
+@php
+  $period = request()->get('period', 'today'); // fallback to today
+
+  $periods = [
+      'today'        => ['label' => 'Today',        'icon' => 'calendar-day'],
+      'week'         => ['label' => 'This Week',    'icon' => 'calendar-week'],
+      'month'        => ['label' => 'This Month',   'icon' => 'calendar'],
+      'quarter'      => ['label' => 'This Quarter', 'icon' => 'calendar-alt'],
+      'year'         => ['label' => '2026 YTD',     'icon' => 'chart-bar'],
+      'last_month'   => ['label' => 'Last Month',   'icon' => 'calendar-times'],
+      'last_quarter' => ['label' => 'Last Qtr',     'icon' => 'history'],
+      'last_year'    => ['label' => '2025 Year',    'icon' => 'calendar-check'],
+  ];
+
+  // Only use valid keys
+  if (!array_key_exists($period, $periods)) {
+      $period = 'today';
+  }
+
+  $periodLabel = $periods[$period]['label'];
+@endphp
+
+<div class="space-y-6">
+
+  {{-- FILTER BAR (mobile friendly) --}}
+  <div class="card rounded-2xl p-4 sm:p-5">
+    <div class="flex items-start sm:items-center justify-between gap-3 mb-3">
+      <div>
+        <div class="text-base font-semibold">Time range</div>
+        <div class="text-xs mt-1" style="color: var(--muted);">Currently showing: <span class="font-semibold" style="color: var(--text);">{{ $periodLabel }}</span></div>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 text-xs px-3 py-2 rounded-xl"
+           style="border:1px solid var(--border); background: rgba(79,70,229,.08); color: var(--accent);">
+        <i class="fas fa-filter"></i>
+        Filters
+      </div>
+    </div>
+
+    {{-- scroll pills --}}
+    <div class="-mx-1 overflow-x-auto">
+      <div class="flex gap-2 px-1 pb-1 min-w-max">
         @foreach($periods as $key => $info)
-        <a href="?period={{ $key }}" 
-           class="flex items-center px-6 py-3 {{ $period == $key ? 'bg-white/20 backdrop-blur-xl shadow-2xl' : 'hover:bg-white/10' }} rounded-2xl transition-all duration-300 border-2 border-white/20 hover:border-white/40">
-            <i class="fas fa-{{ $info['icon'] }} mr-3"></i>
+          <a href="?period={{ $key }}"
+             class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium border transition whitespace-nowrap"
+             style="
+               border-color: var(--border);
+               background: {{ $period == $key ? 'rgba(79,70,229,.10)' : 'transparent' }};
+               color: {{ $period == $key ? 'var(--accent)' : 'var(--muted)' }};
+             "
+             onmouseover="this.style.background='var(--hover)'; this.style.color='var(--text)';"
+             onmouseout="this.style.background='{{ $period == $key ? 'rgba(79,70,229,.10)' : 'transparent' }}'; this.style.color='{{ $period == $key ? 'var(--accent)' : 'var(--muted)' }}';"
+          >
+            <i class="fas fa-{{ $info['icon'] }} text-[12px]"></i>
             {{ $info['label'] }}
-        </a>
+          </a>
         @endforeach
+      </div>
     </div>
-    <div class="text-center mt-4 text-lg opacity-90">
-        {{ $period == 'today' ? 'Today' : ucwords(str_replace('_', ' ', $period)) }}
-        @if($period == 'last_year') (2025) @elseif($period == 'year') (2026 YTD) @endif
-    </div>
-</div>
+  </div>
 
-<div class="space-y-8">
-    {{-- 🤑 EXECUTIVE REVENUE CARDS --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="group bg-gradient-to-br from-emerald-500/90 to-green-600 text-white rounded-3xl p-8 shadow-2xl hover:scale-105 transition-all">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-lg opacity-90">TOTAL REVENUE</p>
-                    <p class="text-4xl font-black">₱{{ number_format($currentRevenue ?? 0, 0) }}</p>
-                </div>
-                <i class="fas fa-coins text-5xl opacity-75"></i>
-            </div>
+  {{-- KPI CARDS --}}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {{-- Revenue --}}
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Total Revenue</div>
+          <div class="text-2xl sm:text-3xl font-extrabold mt-2">₱{{ number_format($currentRevenue ?? 0, 0) }}</div>
         </div>
-
-        <div class="group bg-gradient-to-br from-blue-500/90 to-cyan-600 text-white rounded-3xl p-8 shadow-2xl hover:scale-105 transition-all">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-lg opacity-90">TRANSACTIONS</p>
-                    <p class="text-4xl font-black">{{ number_format($totalTransactions ?? 0) }}</p>
-                </div>
-                <i class="fas fa-receipt text-5xl opacity-75"></i>
-            </div>
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: rgba(16,185,129,.12); color:#10b981;">
+          <i class="fas fa-coins"></i>
         </div>
-
-        <div class="group bg-gradient-to-br from-purple-500/90 to-pink-600 text-white rounded-3xl p-8 shadow-2xl hover:scale-105 transition-all">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-lg opacity-90">GROWTH vs PRIOR</p>
-                    <span class="text-4xl font-black {{ $revenueGrowth >= 0 ? 'text-emerald-400' : 'text-red-400' }}">
-                        {{ $revenueGrowth >= 0 ? '+' : '' }}{{ number_format($revenueGrowth, 1) }}%
-                    </span>
-                </div>
-                <i class="fas fa-chart-line text-5xl opacity-75"></i>
-            </div>
-        </div>
-
-        <div class="group bg-gradient-to-br from-orange-500/90 to-red-600 text-white rounded-3xl p-8 shadow-2xl hover:scale-105 transition-all">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-lg opacity-90">COMPLETION RATE</p>
-                    <p class="text-4xl font-black text-emerald-300">
-                        {{ ($totalAppointments > 0) ? number_format(($completedAppts / $totalAppointments) * 100, 0) : 0 }}%
-                    </p>
-                </div>
-                <i class="fas fa-check-circle text-5xl opacity-75"></i>
-            </div>
-        </div>
+      </div>
+      <div class="mt-3 text-xs" style="color: var(--muted);">Revenue in selected range</div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {{-- 💰 REVENUE BY PRODUCT --}}
-        <div class="bg-white/80 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/50">
-            <h2 class="text-3xl font-black mb-8 flex items-center text-slate-900 dark:text-white">
-                <i class="fas fa-chart-pie mr-3 text-purple-500"></i> Revenue Split
-            </h2>
-            <div style="height:400px">
-                <canvas id="revenuePie"></canvas>
-            </div>
+    {{-- Transactions --}}
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Transactions</div>
+          <div class="text-2xl sm:text-3xl font-extrabold mt-2">{{ number_format($totalTransactions ?? 0) }}</div>
         </div>
-
-        {{-- 📈 12-MONTH TREND --}}
-        <div class="bg-white/80 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/50">
-            <h2 class="text-3xl font-black mb-8 flex items-center text-slate-900 dark:text-white">
-                <i class="fas fa-chart-line mr-3 text-emerald-500"></i> Revenue Trend
-            </h2>
-            <div style="height:400px">
-                <canvas id="revenueTrend"></canvas>
-            </div>
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: rgba(59,130,246,.12); color:#3b82f6;">
+          <i class="fas fa-receipt"></i>
         </div>
+      </div>
+      <div class="mt-3 text-xs" style="color: var(--muted);">Completed sales records</div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {{-- 🏆 TOP FRAMES --}}
-        <div class="bg-gradient-to-br from-purple-500 to-pink-600 text-white rounded-3xl p-8 shadow-2xl">
-            <h2 class="text-3xl font-black mb-8 flex items-center">
-                <i class="fas fa-trophy mr-3 text-yellow-300"></i> Top 5 Frames
-            </h2>
-            <div class="space-y-4">
-                @forelse($topFrames as $index => $frame)
-                <div class="flex items-center justify-between p-6 bg-white/20 backdrop-blur-xl rounded-2xl">
-                    <div class="flex items-center">
-                        <div class="w-12 h-12 bg-white/30 rounded-2xl flex items-center justify-center text-2xl font-black mr-4">
-                            {{ $index + 1 }}
-                        </div>
-                        <span class="text-xl font-bold">{{ $frame->brand }}</span>
-                    </div>
-                    <span class="text-3xl font-black text-yellow-300">{{ $frame->units_sold }}</span>
-                </div>
-                @empty
-                <div class="text-center py-12 text-white/80">
-                    <i class="fas fa-chart-bar text-6xl mb-4 opacity-50"></i>
-                    <p class="text-xl">No frame sales yet</p>
-                </div>
-                @endforelse
-            </div>
+    {{-- Growth --}}
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Growth vs Prior</div>
+          <div class="text-2xl sm:text-3xl font-extrabold mt-2"
+               style="color: {{ ($revenueGrowth ?? 0) >= 0 ? '#10b981' : '#ef4444' }};">
+            {{ ($revenueGrowth ?? 0) >= 0 ? '+' : '' }}{{ number_format($revenueGrowth ?? 0, 1) }}%
+          </div>
         </div>
-
-        {{-- 📊 APPOINTMENT FUNNEL --}}
-        <div class="bg-white/80 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/50">
-            <h2 class="text-3xl font-black mb-8 flex items-center text-slate-900 dark:text-white">
-                <i class="fas fa-calendar-check mr-3 text-blue-500"></i> Appointment Funnel
-            </h2>
-            <div style="height:350px">
-                <canvas id="funnelChart"></canvas>
-            </div>
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: rgba(168,85,247,.12); color:#a855f7;">
+          <i class="fas fa-chart-line"></i>
         </div>
+      </div>
+      <div class="mt-3 text-xs" style="color: var(--muted);">Compared to previous period</div>
     </div>
+
+    {{-- Completion --}}
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted);">Completion Rate</div>
+          <div class="text-2xl sm:text-3xl font-extrabold mt-2">
+            {{ ($totalAppointments ?? 0) > 0 ? number_format((($completedAppts ?? 0) / ($totalAppointments ?? 1)) * 100, 0) : 0 }}%
+          </div>
+        </div>
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+             style="background: rgba(245,158,11,.12); color:#f59e0b;">
+          <i class="fas fa-check-circle"></i>
+        </div>
+      </div>
+      <div class="mt-3 text-xs" style="color: var(--muted);">Completed appointments</div>
+    </div>
+  </div>
+
+  {{-- LOW STOCK TRACKER --}}
+  <div class="card rounded-2xl p-4 sm:p-5">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+      <div>
+        <div class="text-base font-semibold">Low Stock Tracker</div>
+        <div class="text-xs mt-1" style="color: var(--muted);">
+          Threshold: {{ $lowStockThreshold ?? 10 }} pcs | Items flagged: {{ $lowStockCount ?? 0 }}
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full font-semibold" style="background: rgba(239,68,68,.12); color:#ef4444;">
+          Critical: {{ $criticalStockCount ?? 0 }}
+        </span>
+      </div>
+    </div>
+
+    @if(($lowStockCount ?? 0) > 0)
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+        @foreach(($lowStockItems ?? collect())->take(8) as $item)
+          <a
+            href="{{ ($item->item_type ?? '') === 'frame' ? route('admin.frames', ['stock_filter' => 'low']) : route('admin.lenses.index', ['stock_filter' => 'low']) }}"
+            class="rounded-xl p-3 flex items-center justify-between transition"
+            style="border:1px solid var(--border); background: var(--bg);"
+          >
+            <div class="min-w-0">
+              <div class="text-sm font-semibold truncate">
+                {{ $item->label ?? 'Item' }}
+              </div>
+              <div class="text-xs mt-1" style="color: var(--muted); text-transform: uppercase;">
+                {{ $item->item_type ?? 'item' }}
+              </div>
+            </div>
+            <span
+              class="text-xs font-bold px-2.5 py-1 rounded-full"
+              style="background: {{ ($item->quantity ?? 0) <= 0 ? 'rgba(239,68,68,.12)' : 'rgba(245,158,11,.16)' }}; color: {{ ($item->quantity ?? 0) <= 0 ? '#ef4444' : '#b45309' }};"
+            >
+              {{ (int) ($item->quantity ?? 0) }} pcs
+            </span>
+          </a>
+        @endforeach
+      </div>
+    @else
+      <div class="rounded-xl px-4 py-3 text-sm" style="border:1px solid var(--border); background: var(--bg); color: var(--muted);">
+        No low-stock frames or lenses right now.
+      </div>
+    @endif
+  </div>
+
+  {{-- CHARTS --}}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="text-base font-semibold">Revenue Split</div>
+          <div class="text-xs mt-1" style="color: var(--muted);">Frames vs Lenses vs Services</div>
+        </div>
+        <i class="fas fa-chart-pie" style="color: var(--muted);"></i>
+      </div>
+      <div class="relative w-full" style="height: 320px;">
+        <canvas id="revenuePie"></canvas>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="text-base font-semibold">Revenue Trend</div>
+          <div class="text-xs mt-1" style="color: var(--muted);">Last 12 months</div>
+        </div>
+        <i class="fas fa-chart-line" style="color: var(--muted);"></i>
+      </div>
+      <div class="relative w-full" style="height: 320px;">
+        <canvas id="revenueTrend"></canvas>
+      </div>
+    </div>
+  </div>
+
+  {{-- TOP + FUNNEL --}}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    {{-- Top Frames --}}
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="text-base font-semibold">Top 5 Frames</div>
+          <div class="text-xs mt-1" style="color: var(--muted);">Best selling brands</div>
+        </div>
+        <i class="fas fa-trophy" style="color: var(--muted);"></i>
+      </div>
+
+      {{-- mobile cards --}}
+      <div class="space-y-2 lg:hidden">
+        @forelse($topFrames as $index => $frame)
+          <div class="rounded-xl p-3 flex items-center justify-between"
+               style="border:1px solid var(--border); background: var(--bg);">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold"
+                   style="background: rgba(79,70,229,.12); color: var(--accent);">
+                {{ $index + 1 }}
+              </div>
+              <div>
+                <div class="text-sm font-semibold">{{ $frame->brand }}</div>
+                <div class="text-xs" style="color: var(--muted);">Units sold</div>
+              </div>
+            </div>
+            <div class="text-lg font-extrabold">{{ $frame->units_sold }}</div>
+          </div>
+        @empty
+          <div class="py-10 text-center text-sm" style="color: var(--muted);">No frame sales yet</div>
+        @endforelse
+      </div>
+
+      {{-- desktop table --}}
+      <div class="hidden lg:block">
+        <div class="overflow-hidden rounded-xl" style="border:1px solid var(--border);">
+          <table class="w-full text-sm">
+            <thead>
+              <tr style="background: rgba(99,102,241,.06); color: var(--muted);">
+                <th class="text-left px-4 py-3 font-semibold w-16">#</th>
+                <th class="text-left px-4 py-3 font-semibold">Brand</th>
+                <th class="text-right px-4 py-3 font-semibold w-28">Units</th>
+              </tr>
+            </thead>
+            <tbody>
+              @forelse($topFrames as $index => $frame)
+                <tr style="border-top:1px solid var(--border);">
+                  <td class="px-4 py-3 font-semibold">{{ $index + 1 }}</td>
+                  <td class="px-4 py-3">{{ $frame->brand }}</td>
+                  <td class="px-4 py-3 text-right font-extrabold">{{ $frame->units_sold }}</td>
+                </tr>
+              @empty
+                <tr>
+                  <td colspan="3" class="px-4 py-10 text-center" style="color: var(--muted);">No frame sales yet</td>
+                </tr>
+              @endforelse
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {{-- Funnel --}}
+    <div class="card rounded-2xl p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="text-base font-semibold">Appointment Funnel</div>
+          <div class="text-xs mt-1" style="color: var(--muted);">Booked vs Completed</div>
+        </div>
+        <i class="fas fa-calendar-check" style="color: var(--muted);"></i>
+      </div>
+
+      <div class="relative w-full" style="height: 280px;">
+        <canvas id="funnelChart"></canvas>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
 <script>
 window.addEventListener('load', function() {
-    const revenueFrames = {{ $revenueFrames ?? 0 }};
-    const revenueLenses = {{ $revenueLenses ?? 0 }};
-    const revenueServices = {{ $revenueServices ?? 0 }};
-    const totalAppts = {{ $totalAppointments ?? 0 }};
-    const completedAppts = {{ $completedAppts ?? 0 }};
-    const monthlyTrends = @json($monthlyTrends);
+  const revenueFrames   = {{ $revenueFrames ?? 0 }};
+  const revenueLenses   = {{ $revenueLenses ?? 0 }};
+  const revenueServices = {{ $revenueServices ?? 0 }};
+  const totalAppts      = {{ $totalAppointments ?? 0 }};
+  const completedAppts  = {{ $completedAppts ?? 0 }};
+  const monthlyTrends   = @json($monthlyTrends);
 
-    // REVENUE PIE
-    new Chart(document.getElementById('revenuePie'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Frames', 'Lenses', 'Services'],
-            datasets: [{
-                data: [revenueFrames, revenueLenses, revenueServices],
-                backgroundColor: ['#a855f7', '#0ea5e9', '#10b981'],
-                borderWidth: 0
-            }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-    });
+  // Common options
+  Chart.defaults.font.family = 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+  Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#6b7280';
 
-    // 12-MONTH TREND
-    new Chart(document.getElementById('revenueTrend'), {
-        type: 'line',
-        data: {
-            labels: Object.keys(monthlyTrends),
-            datasets: [{
-                label: 'Revenue ₱',
-                data: Object.values(monthlyTrends),
-                borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                fill: true,
-                tension: 0.4,
-                pointBackgroundColor: '#10b981',
-                pointBorderColor: '#fff',
-                pointRadius: 6
-            }]
-        },
-        options: { 
-            responsive: true, 
-            maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true } }
-        }
-    });
+  // REVENUE PIE
+  new Chart(document.getElementById('revenuePie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Frames', 'Lenses', 'Services'],
+      datasets: [{
+        data: [revenueFrames, revenueLenses, revenueServices],
+        backgroundColor: ['#4f46e5', '#06b6d4', '#10b981'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
 
-    // FUNNEL CHART
-    new Chart(document.getElementById('funnelChart'), {
-        type: 'bar',
-        data: {
-            labels: ['Booked', 'Completed'],
-            datasets: [{
-                data: [totalAppts, completedAppts],
-                backgroundColor: ['#e5e7eb', '#10b981']
-            }]
-        },
-        options: { 
-            responsive: true, 
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } }
-        }
-    });
+  // 12-MONTH TREND
+  new Chart(document.getElementById('revenueTrend'), {
+    type: 'line',
+    data: {
+      labels: Object.keys(monthlyTrends || {}),
+      datasets: [{
+        label: 'Revenue (₱)',
+        data: Object.values(monthlyTrends || {}),
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,.12)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+
+  // FUNNEL CHART
+  new Chart(document.getElementById('funnelChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Booked', 'Completed'],
+      datasets: [{
+        data: [totalAppts, completedAppts],
+        backgroundColor: ['#94a3b8', '#4f46e5'],
+        borderWidth: 0,
+        borderRadius: 10
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
 });
 </script>
 @endsection

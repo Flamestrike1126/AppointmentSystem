@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -30,9 +31,10 @@ public function store(Request $request)
     ]);
 
     $credentials = $request->only('email', 'password');
+    $remember = $request->boolean('remember');
 
     // First attempt authentication
-    if (!Auth::attempt($credentials, $request->filled('remember'))) {
+    if (!Auth::attempt($credentials, $remember)) {
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ])->withInput($request->only('email'));
@@ -55,6 +57,16 @@ public function store(Request $request)
 
     // Regenerate session for successful login
     $request->session()->regenerate();
+
+    // If remember was not selected, clear any old recaller cookie/token.
+    if (! $remember) {
+        $guard = Auth::guard();
+        if (method_exists($guard, 'getRecallerName')) {
+            Cookie::queue(Cookie::forget($guard->getRecallerName()));
+        }
+        $user->setRememberToken(null);
+        $user->save();
+    }
 
     // Role-based redirect
     if ($user->role === 'admin') {

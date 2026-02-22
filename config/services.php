@@ -34,5 +34,21 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'removebg' => [
+    'key' => env('REMOVE_BG_API_KEY'),
+],
+
+'stripe' => [
+    'key' => env('STRIPE_KEY'),
+    'secret' => env('STRIPE_SECRET'),
+],
+
+'paymongo' => [
+    'secret' => env('PAYMONGO_SECRET_KEY'),
+    'public' => env('PAYMONGO_PUBLIC_KEY'),  // Correct way to access the public key
+    'webhook_secret' => env('PAYMONGO_WEBHOOK_SECRET'),
+],
+
+
 
 ];

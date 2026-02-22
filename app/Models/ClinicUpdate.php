@@ -6,12 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class ClinicUpdate extends Model
 {
-    protected $fillable = ['title', 'content', 'read_by'];
+    protected $fillable = ['title', 'content', 'read_by','dismissed_by',
+        'edited_at'];
     
     protected $casts = [
-        'read_by' => 'array',  // Auto JSON decode/encode
-        'created_at' => 'datetime'
-    ];
+    'read_by'        => 'array',
+    'dismissed_by'   => 'array',
+    'created_at'     => 'datetime',
+    'edited_at'    => 'datetime',
+    'updated_at'   => 'datetime',
+];
+
+    
 
     // ✅ Simple check - NO relationships needed
     public function isReadBy($userId)
@@ -27,4 +33,8 @@ class ClinicUpdate extends Model
             $this->update(['read_by' => $readers]);
         }
     }
+    public function getReadByAttribute($value)
+{
+    return $value ? json_decode($value, true) : [];
+}
 }

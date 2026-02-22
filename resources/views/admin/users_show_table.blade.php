@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+﻿@extends('admin.layouts.app')
 
 @section('page-title', 'User Profile')
 
@@ -84,9 +84,9 @@
     <div class="bg-white rounded-lg shadow-sm border overflow-hidden">
         <div class="border-b">
             <nav class="flex -mb-px">
-                <button onclick="showTab('appointments')" class="tab-btn px-6 py-3 font-semibold border-b-2 border-blue-500 text-blue-600">Appointments</button>
-                <button onclick="showTab('purchases')" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-900">Purchases</button>
-                <button onclick="showTab('summary')" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-900">Summary</button>
+                <button onclick="showTab('appointments', this)" class="tab-btn px-6 py-3 font-semibold border-b-2 border-blue-500 text-blue-600">Appointments</button>
+                <button onclick="showTab('purchases', this)" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-900">Purchases</button>
+                <button onclick="showTab('summary', this)" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-900">Summary</button>
             </nav>
         </div>
 
@@ -145,12 +145,48 @@
         <div id="purchases" class="p-6 hidden">
             @isset($transactions)
                 @forelse($transactions as $txn)
+                    @php
+                        $status = strtolower((string) ($txn->payment_status ?? 'unknown'));
+                        $statusClass = $status === 'paid'
+                            ? 'bg-green-100 text-green-800'
+                            : ($status === 'pending_payment'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-red-100 text-red-800');
+                        $items = $txn->items ?? collect();
+                        $qty = $items->sum('quantity');
+                    @endphp
                     <div class="bg-gray-50 rounded-lg p-4 mb-4 border-l-4 border-green-400">
                         <div class="flex flex-wrap items-center gap-3 mb-2">
-                            <div class="font-semibold text-lg">N/A</div>
-                            <div class="text-xl font-bold text-green-600">₱0</div>
+                            <div class="font-semibold text-lg">
+                                TX-{{ $txn->id }} • {{ optional($txn->created_at)->format('M d, Y h:i A') }}
+                            </div>
+                            <div class="text-xl font-bold text-green-600">PHP {{ number_format((float) ($txn->final_amount ?? 0), 2) }}</div>
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full {{ $statusClass }}">
+                                {{ strtoupper(str_replace('_', ' ', $status)) }}
+                            </span>
                         </div>
-                        <div class="text-sm text-gray-600">No transaction details available</div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-gray-700 mb-2">
+                            <div>Method: {{ strtoupper($txn->payment_method ?? '-') }}</div>
+                            <div>Items: {{ $items->count() }} (Qty {{ (int) $qty }})</div>
+                            <div>Reference: {{ $txn->reference_code ?: '-' }}</div>
+                            <div>Customer: {{ $txn->customer_name ?: ($txn->user->name ?? 'Walk-in') }}</div>
+                        </div>
+
+                        @if($items->count())
+                            <div class="mt-3 border-t border-gray-200 pt-3">
+                                <div class="text-xs uppercase tracking-wide font-semibold text-gray-500 mb-2">Purchased Items</div>
+                                <div class="space-y-1.5">
+                                    @foreach($items as $item)
+                                        <div class="flex items-center justify-between text-sm">
+                                            <span>{{ $item->display_name ?? ('Item #' . $item->product_id) }}</span>
+                                            <span class="text-gray-600">
+                                                x{{ (int) $item->quantity }} • PHP {{ number_format((float) ($item->subtotal ?? 0), 2) }}
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div class="text-center py-12 text-gray-500">
@@ -177,7 +213,7 @@
                     <div class="text-sm text-gray-500 mt-1">Purchases</div>
                 </div>
                 <div class="border rounded-lg p-6 text-center">
-                    <div class="text-2xl font-bold text-purple-600">₱0</div>
+                    <div class="text-2xl font-bold text-purple-600">PHP {{ number_format((float) ($paidTotalSpent ?? 0), 2) }}</div>
                     <div class="text-sm text-gray-500 mt-1">Total Spent</div>
                 </div>
             </div>
@@ -186,25 +222,32 @@
 </div>
 
 <script>
-function showTab(tab) {
-    // Reset tabs
+function showTab(tab, button) {
+    const panes = ['appointments', 'purchases', 'summary'];
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('border-blue-500', 'text-blue-600');
         btn.classList.add('border-transparent', 'text-gray-600');
     });
-    document.querySelectorAll('[id]').forEach(div => {
-        div.classList.add('hidden');
+
+    panes.forEach(paneId => {
+        const pane = document.getElementById(paneId);
+        if (pane) pane.classList.add('hidden');
     });
-    
-    // Active tab
-    event.target.classList.add('border-blue-500', 'text-blue-600');
-    event.target.classList.remove('text-gray-600', 'border-transparent');
-    document.getElementById(tab).classList.remove('hidden');
+
+    if (button) {
+        button.classList.add('border-blue-500', 'text-blue-600');
+        button.classList.remove('text-gray-600', 'border-transparent');
+    }
+
+    const activePane = document.getElementById(tab);
+    if (activePane) activePane.classList.remove('hidden');
 }
 
 // Load first tab
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelector('.border-blue-500').click();
+    const firstTab = document.querySelector('.tab-btn');
+    if (firstTab) firstTab.click();
 });
 </script>
 
@@ -260,3 +303,5 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 
 @endsection
+
+
